@@ -1,0 +1,9 @@
+<resources>
+    <color name="signy_bg">#F4F1E1</color>
+    <color name="signy_card">#FFFFFF</color>
+    <color name="signy_ink">#1F2A1F</color>
+    <color name="signy_ink_soft">#5B6B52</color>
+    <color name="signy_green">#6B8E23</color>
+    <color name="signy_red">#C0392B</color>
+    <color name="signy_yellow">#F1C40F</color>
+</resources>

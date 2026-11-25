@@ -1,3 +1,11 @@
 <resources>
-    <style name="Theme.Signy" parent="Theme.MaterialComponents.DayNight.NoActionBar" />
+    <style name="Theme.Signy" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/signy_green</item>
+        <item name="colorOnPrimary">@color/signy_card</item>
+        <item name="colorSecondary">@color/signy_yellow</item>
+        <item name="android:windowBackground">@color/signy_bg</item>
+        <item name="android:textColorPrimary">@color/signy_ink</item>
+        <item name="android:statusBarColor">@color/signy_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>
