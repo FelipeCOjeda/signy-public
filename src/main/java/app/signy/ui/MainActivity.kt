@@ -142,6 +142,16 @@ class MainActivity : AppCompatActivity() {
 
         // ── Aprovar ──
         val etCode = findViewById<android.widget.EditText>(R.id.et_code)
+        val codeBoxes = listOf(R.id.code_0, R.id.code_1, R.id.code_2, R.id.code_3, R.id.code_4, R.id.code_5)
+            .map { findViewById<TextView>(it) }
+        etCode.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+            override fun afterTextChanged(e: android.text.Editable?) {
+                val t = e?.toString().orEmpty()
+                codeBoxes.forEachIndexed { i, box -> box.text = t.getOrNull(i)?.toString() ?: "" }
+            }
+        })
         findViewById<Button>(R.id.btn_prev).setOnClickListener { vm.prevPage() }
         findViewById<Button>(R.id.btn_next).setOnClickListener { vm.nextPage() }
         findViewById<Button>(R.id.btn_cancel_sign).setOnClickListener { vm.cancelSigning() }
@@ -200,7 +210,7 @@ class MainActivity : AppCompatActivity() {
                     if (w == null) show(Screen.CONNECT)
                     else if (screen == Screen.CONNECT) { show(Screen.HOME); vm.refresh() }
                     findViewById<TextView>(R.id.tv_fp).text = w?.let {
-                        (if (it.network == Network.MAINNET) "" else "TESTNET · ") + "ID ${it.fingerprint.uppercase()}"
+                        (if (it.network == Network.MAINNET) "" else "TESTNET · ") + "PokeSigner · ID ${it.fingerprint.uppercase()}"
                     } ?: ""
                     findViewById<TextView>(R.id.tv_vault_info).text = w?.let {
                         val kind = if (it.spendType == SpendType.BIP86) "bc1p" else "bc1q"
@@ -598,7 +608,7 @@ class MainActivity : AppCompatActivity() {
                 setTextColor(getColor(if (isFrozen) R.color.signy_ink_soft else R.color.signy_green))
             }
             row.findViewById<TextView>(R.id.tv_u_info).text =
-                (if (isFrozen) "❄ CONGELADA · " else "") + confText(if (u.utxo.confirmed) (u.utxo.blockHeight ?: 1).toLong() else 0L)
+                (if (isFrozen) "CONGELADA · " else "") + confText(if (u.utxo.confirmed) (u.utxo.blockHeight ?: 1).toLong() else 0L)
             row.findViewById<TextView>(R.id.tv_u_addr).text =
                 "${short(u.address)}\n${short(u.utxo.txid)}:${u.utxo.vout}"
             row.findViewById<android.widget.CheckBox>(R.id.cb_u_use).apply {
@@ -651,7 +661,7 @@ class MainActivity : AppCompatActivity() {
         screens.forEach { (k, v) -> v.visibility = if (k == target) View.VISIBLE else View.GONE }
         when (target) {
             Screen.CONNECT -> { setTitle("SIGNY", "conectar o PokeSigner", false); say(R.drawable.signy_welcome, SAY_WELCOME) }
-            Screen.HOME -> { setTitle("SIGNY", "carteira on-chain", false); say(R.drawable.signy_happy, SAY_HOME) }
+            Screen.HOME -> { setTitle("CARTEIRA", "on-chain · Signy", false); say(R.drawable.signy_happy, SAY_HOME) }
             Screen.RECEIVE -> { setTitle("RECEBER", "endereço do cofre", true); say(R.drawable.signy_vault, SAY_RECEIVE) }
             Screen.SEND -> { vm.refreshFees(); setTitle("ENVIAR", "do cofre", true); say(R.drawable.signy_normal, SAY_SEND) }
             Screen.SIGN -> { setTitle("APROVAR", "no PokeSigner", true); say(R.drawable.signy_review, SAY_REVIEW) }

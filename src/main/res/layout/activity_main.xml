@@ -63,6 +63,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill"
+            android:drawableStart="@drawable/sq_green"
+            android:drawablePadding="6dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             android:paddingTop="6dp"
@@ -660,7 +662,7 @@
                                 android:layout_weight="1"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
-                                android:text="✖ Cancelar"
+                                android:text="Cancelar"
                                 android:textSize="9sp" />
                         </LinearLayout>
 
@@ -676,19 +678,50 @@
                             android:layout_height="wrap_content"
                             android:layout_marginBottom="10dp"
                             android:text="Confira tudo na tela do PokeSigner e digite aqui o código de 6 dígitos que aparece na telinha dele." />
-                        <EditText
-                            android:id="@+id/et_code"
-                            style="@style/Px"
+                        <FrameLayout
                             android:layout_width="match_parent"
-                            android:layout_height="56dp"
-                            android:background="@drawable/bg_code"
-                            android:gravity="center"
-                            android:hint="······"
-                            android:importantForAutofill="no"
-                            android:inputType="number"
-                            android:letterSpacing="0.35"
-                            android:maxLength="6"
-                            android:textSize="18sp" />
+                            android:layout_height="56dp">
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="horizontal">
+                                <TextView
+                                    android:id="@+id/code_0"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="0dp" />
+                                <TextView
+                                    android:id="@+id/code_1"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="6dp" />
+                                <TextView
+                                    android:id="@+id/code_2"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="6dp" />
+                                <TextView
+                                    android:id="@+id/code_3"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="6dp" />
+                                <TextView
+                                    android:id="@+id/code_4"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="6dp" />
+                                <TextView
+                                    android:id="@+id/code_5"
+                                    style="@style/CodeBox"
+                                    android:layout_marginStart="6dp" />
+                            </LinearLayout>
+                            <!-- recebe a digitação; o texto fica invisível e as caixas o espelham -->
+                            <EditText
+                                android:id="@+id/et_code"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@null"
+                                android:cursorVisible="false"
+                                android:importantForAutofill="no"
+                                android:inputType="number"
+                                android:maxLength="6"
+                                android:textColor="@android:color/transparent" />
+                        </FrameLayout>
                         <TextView
                             style="@style/Body"
                             android:layout_width="match_parent"

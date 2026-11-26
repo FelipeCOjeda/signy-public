@@ -108,7 +108,7 @@
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="✖ Cancelar" />
+            android:text="Cancelar" />
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btn_rv_ok"
             style="@style/Signy.Button.Green"
