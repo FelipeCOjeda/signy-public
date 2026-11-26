@@ -32,13 +32,26 @@ enum class BroadcastMode { Internet, Tor }
 
 data class Balance(val confirmedSats: Long, val pendingSats: Long)
 
-/** Estado de uma operação com o PokeSigner (conectar ou assinar um envio). */
+/** Estado da conexão com o PokeSigner (ler a chave pública). */
 sealed class SignerState {
     object Idle : SignerState()
-    /** [interactive]: assinatura pendente na placa — mostra ◀ ▶ ✖ e o campo do código. */
-    data class Working(val message: String, val interactive: Boolean = false) : SignerState()
-    data class Done(val txid: String) : SignerState()
+    data class Working(val message: String) : SignerState()
     data class Error(val message: String) : SignerState()
+}
+
+/**
+ * Máquina de estados do envio: Idle → Building → Signing → Broadcasting → Done,
+ * com Failed em qualquer ponto. Vive no ViewModel, então sobrevive a rotação de tela.
+ * [Failed.retryHex] só existe quando a tx JÁ foi assinada e verificada e só o broadcast falhou.
+ */
+sealed class SendState {
+    object Idle : SendState()
+    data class Building(val message: String) : SendState()
+    /** [interactive]: assinatura pendente na placa — mostra ◀ ▶ ✖ e o campo do código. */
+    data class Signing(val message: String, val interactive: Boolean) : SendState()
+    object Broadcasting : SendState()
+    data class Done(val txid: String) : SendState()
+    data class Failed(val message: String, val retryHex: String? = null) : SendState()
 }
 
 class SignyViewModel(app: Application) : AndroidViewModel(app) {
@@ -63,13 +76,19 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
     private val _signer = MutableStateFlow<SignerState>(SignerState.Idle)
     val signer: StateFlow<SignerState> = _signer.asStateFlow()
 
+    private val _send = MutableStateFlow<SendState>(SendState.Idle)
+    val send: StateFlow<SendState> = _send.asStateFlow()
+
     private val _fees = MutableStateFlow(FeeEstimates.FALLBACK)
     val fees: StateFlow<FeeEstimates> = _fees.asStateFlow()
 
     @Volatile private var activeClient: PokeSignerClient? = null
+    private var retryMode: BroadcastMode = BroadcastMode.Internet
 
     fun consumeMessage() { _message.value = null }
     fun resetSigner() { _signer.value = SignerState.Idle }
+    fun resetSend() { if (_send.value is SendState.Done || _send.value is SendState.Failed) _send.value = SendState.Idle }
+    val sendBusy: Boolean get() = _send.value.let { it is SendState.Building || it is SendState.Signing || it is SendState.Broadcasting }
 
     // ── Conectar (ler a xpub do PokeSigner) ──────────────────────────
 
@@ -175,9 +194,11 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
         mode: BroadcastMode
     ) {
         val w = _wallet.value ?: return
-        _signer.value = SignerState.Working("Montando a transação…")
+        if (sendBusy) return
+        _send.value = SendState.Building("Montando a transação…")
         viewModelScope.launch {
             val client = PokeSignerClient(getApplication())
+            var signedHex: String? = null
             try {
                 require(feeRateSatPerVbyte >= 0.5) { "Taxa mínima é 0.5 sat/vB" }
                 val ds = NodePrefs.dataSource(getApplication())
@@ -203,18 +224,18 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 val rawHex = withContext(Dispatchers.IO) {
-                    _signer.value = SignerState.Working("Procurando o PokeSigner…")
+                    _send.value = SendState.Signing("Procurando o PokeSigner…", interactive = false)
                     val device = client.findDevice()
-                    _signer.value = SignerState.Working("Conectando… se pedir, digite o código de 6 dígitos da tela da placa")
+                    _send.value = SendState.Signing("Conectando… se pedir, digite o código de 6 dígitos da tela da placa", interactive = false)
                     client.connect(device)
-                    _signer.value = SignerState.Working(
+                    _send.value = SendState.Signing(
                         "Revise na placa. Na última tela ela mostra um código de 6 dígitos: digite-o aqui " +
                             "(ou segure BOOT por 2 s na placa) para aprovar.",
                         interactive = true
                     )
                     activeClient = client
                     val signed = client.signPsbt(java.util.Base64.getDecoder().decode(built.psbtBase64)) { status ->
-                        _signer.value = SignerState.Working(status, interactive = true)
+                        _send.value = SendState.Signing(status, interactive = true)
                     }
                     PokeSignerPsbt.finalizeSigned(signed)
                 }
@@ -224,32 +245,57 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                 if (actual != built.expectedTxid) {
                     error("A tx assinada não bate com a pedida (esperado ${built.expectedTxid}, recebido $actual) — NÃO transmitida.")
                 }
+                signedHex = rawHex
 
-                _signer.value = SignerState.Working("Transmitindo…")
-                val txid = withContext(Dispatchers.IO) {
-                    when (mode) {
-                        BroadcastMode.Internet -> ds.broadcast(rawHex, w.network)
-                        BroadcastMode.Tor -> try {
-                            BlockstreamClient.broadcastViaProxy(rawHex, w.network, TorPrefs.proxy(getApplication()))
-                        } catch (e: Exception) {
-                            throw RuntimeException(
-                                "Não foi possível transmitir via Tor — confira se o Orbot está rodando " +
-                                    "em ${TorPrefs.getHost(getApplication())}:${TorPrefs.getPort(getApplication())}. (${e.message})", e
-                            )
-                        }
-                    }
-                }
-                _signer.value = SignerState.Done(txid)
-                refresh()
+                activeClient = null
+                client.close()
+                broadcast(rawHex, w.network, mode)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _signer.value = SignerState.Error(errorText(e))
+                _send.value = SendState.Failed(errorText(e), retryHex = signedHex)
+                retryMode = mode
             } finally {
                 activeClient = null
                 client.close()
             }
         }
+    }
+
+    /** Retransmite uma tx já assinada e verificada (quando só o broadcast falhou). */
+    fun retryBroadcast() {
+        val failed = _send.value as? SendState.Failed ?: return
+        val hex = failed.retryHex ?: return
+        val w = _wallet.value ?: return
+        viewModelScope.launch {
+            try {
+                broadcast(hex, w.network, retryMode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _send.value = SendState.Failed(errorText(e), retryHex = hex)
+            }
+        }
+    }
+
+    private suspend fun broadcast(rawHex: String, network: Network, mode: BroadcastMode) {
+        _send.value = SendState.Broadcasting
+        val ds = NodePrefs.dataSource(getApplication())
+        val txid = withContext(Dispatchers.IO) {
+            when (mode) {
+                BroadcastMode.Internet -> ds.broadcast(rawHex, network)
+                BroadcastMode.Tor -> try {
+                    BlockstreamClient.broadcastViaProxy(rawHex, network, TorPrefs.proxy(getApplication()))
+                } catch (e: Exception) {
+                    throw RuntimeException(
+                        "Não foi possível transmitir via Tor — confira se o Orbot está rodando " +
+                            "em ${TorPrefs.getHost(getApplication())}:${TorPrefs.getPort(getApplication())}. (${e.message})", e
+                    )
+                }
+            }
+        }
+        _send.value = SendState.Done(txid)
+        refresh()
     }
 
     // Controle da revisão na placa durante a assinatura (◀ ▶ ✖ e código de aprovação).

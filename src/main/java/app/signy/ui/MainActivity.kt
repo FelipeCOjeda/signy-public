@@ -52,7 +52,6 @@ class MainActivity : AppCompatActivity() {
 
     private val vm: SignyViewModel by viewModels()
     private var screen = Screen.CONNECT
-    private var sending = false
 
     private lateinit var screens: Map<Screen, View>
 
@@ -121,17 +120,22 @@ class MainActivity : AppCompatActivity() {
             }
         }
         findViewById<Button>(R.id.btn_sign_back).setOnClickListener {
-            vm.resetSigner()
-            sending = false
+            vm.resetSend()
             show(Screen.SEND)
         }
+        findViewById<Button>(R.id.btn_retry).setOnClickListener { vm.retryBroadcast() }
         findViewById<Button>(R.id.btn_done_back).setOnClickListener {
-            vm.resetSigner()
-            sending = false
+            vm.resetSend()
             show(Screen.HOME)
         }
+        findViewById<Button>(R.id.btn_copy_txid).setOnClickListener {
+            val txid = (vm.send.value as? SendState.Done)?.txid ?: return@setOnClickListener
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
+                .setPrimaryClip(ClipData.newPlainText("txid", txid))
+            Toast.makeText(this, "txid copiado.", Toast.LENGTH_SHORT).show()
+        }
         findViewById<Button>(R.id.btn_explorer).setOnClickListener {
-            val txid = (vm.signer.value as? SignerState.Done)?.txid ?: return@setOnClickListener
+            val txid = (vm.send.value as? SendState.Done)?.txid ?: return@setOnClickListener
             val base = if (vm.wallet.value?.network == Network.MAINNET) "https://mempool.space/tx/"
                 else "https://mempool.space/testnet/tx/"
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(base + txid)))
@@ -142,9 +146,9 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 when (screen) {
                     Screen.RECEIVE, Screen.SEND -> show(Screen.HOME)
-                    Screen.SIGN -> if (!(vm.signer.value is SignerState.Working)) {
-                        val done = vm.signer.value is SignerState.Done
-                        vm.resetSigner(); sending = false; show(if (done) Screen.HOME else Screen.SEND)
+                    Screen.SIGN -> if (!vm.sendBusy) {
+                        val done = vm.send.value is SendState.Done
+                        vm.resetSend(); show(if (done) Screen.HOME else Screen.SEND)
                     }
                     else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
                 }
@@ -180,6 +184,7 @@ class MainActivity : AppCompatActivity() {
                     if (m != null) { setMessage(m, error = true); vm.consumeMessage() }
                 } }
                 launch { vm.signer.collect { renderSigner(it) } }
+                launch { vm.send.collect { renderSend(it) } }
                 launch { vm.fees.collect { f ->
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_fast).text = "Rápida · ${fmtFee(f.fastest)} sat/vB"
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_half).text = "Média · ${fmtFee(f.halfHour)} sat/vB"
@@ -232,7 +237,6 @@ class MainActivity : AppCompatActivity() {
         v.findViewById<Button>(R.id.btn_rv_ok).setOnClickListener {
             dlg.dismiss()
             PokeSignerUi.ensureReady(this) {
-                sending = true
                 show(Screen.SIGN)
                 vm.send(dest, if (sweep) null else amount, sweep, fee, mode)
             }
@@ -242,11 +246,33 @@ class MainActivity : AppCompatActivity() {
 
     private fun btc(sats: Long) = String.format(java.util.Locale.US, "%d.%08d", sats / 100_000_000L, sats % 100_000_000L)
 
+    /** Conexão com o PokeSigner (tela Conectar). */
     private fun renderSigner(s: SignerState) {
+        setConnectHero(R.drawable.signy_welcome, "OLÁ!", HINT_CONNECT)
+        when (s) {
+            is SignerState.Idle -> {
+                clearConnectStatus()
+                if (screen == Screen.CONNECT) say(R.drawable.signy_welcome, SAY_WELCOME)
+            }
+            is SignerState.Working -> {
+                setConnectHero(R.drawable.signy_paired, "PROCURANDO...", s.message)
+                say(R.drawable.signy_paired, SAY_PAIRING)
+            }
+            is SignerState.Error -> {
+                setMessage(s.message, error = true)
+                say(R.drawable.signy_error, SAY_ERROR)
+                vm.resetSigner()
+            }
+        }
+        findViewById<Button>(R.id.btn_connect).isEnabled = s !is SignerState.Working
+    }
+
+    /** Envio: reflete a máquina de estados do ViewModel (sobrevive a rotação). */
+    private fun renderSend(s: SendState) {
         val status = findViewById<TextView>(R.id.tv_sign_status)
         val controls = findViewById<LinearLayout>(R.id.layout_controls)
-        val txid = findViewById<TextView>(R.id.tv_txid)
         val back = findViewById<Button>(R.id.btn_sign_back)
+        val retry = findViewById<Button>(R.id.btn_retry)
         val flow = findViewById<View>(R.id.card_sign_flow)
         val done = findViewById<View>(R.id.card_done)
         val ink = getColor(R.color.signy_ink)
@@ -254,45 +280,43 @@ class MainActivity : AppCompatActivity() {
 
         controls.visibility = View.GONE
         back.visibility = View.GONE
+        retry.visibility = View.GONE
         done.visibility = View.GONE
         flow.visibility = View.VISIBLE
-        setConnectHero(R.drawable.signy_welcome, "OLÁ!", HINT_CONNECT)
+        if (s !is SendState.Idle && screen != Screen.SIGN) show(Screen.SIGN)
 
         when (s) {
-            is SignerState.Idle -> {
-                if (!sending) clearConnectStatus()
-                if (screen == Screen.CONNECT) say(R.drawable.signy_welcome, SAY_WELCOME)
+            is SendState.Idle -> Unit
+            is SendState.Building -> {
+                status.setTextColor(ink); status.text = s.message
+                say(R.drawable.signy_review, SAY_WORKING)
             }
-            is SignerState.Working -> {
-                if (sending) {
-                    status.setTextColor(ink); status.text = s.message
-                    controls.visibility = if (s.interactive) View.VISIBLE else View.GONE
-                    say(R.drawable.signy_review, if (s.interactive) SAY_REVIEW else SAY_WORKING)
-                } else {
-                    setConnectHero(R.drawable.signy_paired, "PROCURANDO...", s.message)
-                    say(R.drawable.signy_paired, SAY_PAIRING)
-                }
+            is SendState.Signing -> {
+                status.setTextColor(ink); status.text = s.message
+                controls.visibility = if (s.interactive) View.VISIBLE else View.GONE
+                say(R.drawable.signy_review, if (s.interactive) SAY_REVIEW else SAY_WORKING)
             }
-            is SignerState.Done -> {
+            is SendState.Broadcasting -> {
+                status.setTextColor(ink); status.text = "Assinada e verificada. Transmitindo para a rede…"
+                say(R.drawable.signy_review, SAY_WORKING)
+            }
+            is SendState.Done -> {
                 flow.visibility = View.GONE
                 done.visibility = View.VISIBLE
-                txid.text = "txid\n${s.txid}"
+                findViewById<TextView>(R.id.tv_txid).text = "txid\n${s.txid}"
                 setTitle("ASSINADO!", "transação enviada", backArrow = false)
                 say(R.drawable.signy_happy, SAY_DONE)
             }
-            is SignerState.Error -> {
-                if (sending) {
-                    status.setTextColor(red); status.text = s.message
-                    back.visibility = View.VISIBLE
-                    say(R.drawable.signy_error, SAY_ERROR)
-                } else {
-                    setMessage(s.message, error = true)
-                    say(R.drawable.signy_error, SAY_ERROR)
-                    vm.resetSigner()
-                }
+            is SendState.Failed -> {
+                status.setTextColor(red)
+                status.text = if (s.retryHex != null)
+                    "A transação foi assinada e verificada, mas NÃO foi transmitida: ${s.message}"
+                else s.message
+                back.visibility = View.VISIBLE
+                retry.visibility = if (s.retryHex != null) View.VISIBLE else View.GONE
+                say(R.drawable.signy_error, SAY_ERROR)
             }
         }
-        findViewById<Button>(R.id.btn_connect).isEnabled = !(s is SignerState.Working && !sending)
     }
 
     private fun say(@DrawableRes pose: Int, text: String) {
