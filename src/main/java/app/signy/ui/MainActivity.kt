@@ -176,17 +176,6 @@ class MainActivity : AppCompatActivity() {
         }
         findViewById<TextView>(R.id.tv_back).setOnClickListener { onBackPressedDispatcher.onBackPressed() }
 
-        // Controles do console: B volta (nunca sai do app), ▲▼ rolam a tela; o resto é enfeite.
-        val scroll = findViewById<android.widget.ScrollView>(R.id.scroll_main)
-        val step = (120 * resources.displayMetrics.density).toInt()
-        findViewById<View>(R.id.dpad_up).setOnClickListener { scroll.smoothScrollBy(0, -step) }
-        findViewById<View>(R.id.dpad_down).setOnClickListener { scroll.smoothScrollBy(0, step) }
-        val goBack = View.OnClickListener {
-            if (findViewById<View>(R.id.tv_back).visibility == View.VISIBLE) onBackPressedDispatcher.onBackPressed()
-        }
-        findViewById<View>(R.id.btn_b).setOnClickListener(goBack)
-        findViewById<View>(R.id.dpad_left).setOnClickListener(goBack)
-
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when (screen) {

@@ -9,11 +9,4 @@
     <color name="signy_red">#D84030</color>
     <color name="signy_green">#30A040</color>
     <color name="signy_grey">#C8C8D0</color>
-    <!-- Carcaça do console -->
-    <color name="signy_shell">#5A4FA8</color>
-    <color name="signy_shell_dark">#3F3680</color>
-    <color name="signy_bezel">#26264A</color>
-    <color name="signy_key">#202040</color>
-    <color name="signy_key_light">#8D86C4</color>
-    <color name="signy_btn_ab">#B0305F</color>
 </resources>
