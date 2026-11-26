@@ -92,6 +92,9 @@ class MainActivity : AppCompatActivity() {
         }
 
         // ── Início ──
+        findViewById<com.google.android.material.chip.ChipGroup>(R.id.cg_unit).setOnCheckedStateChangeListener { _, ids ->
+            vm.setUnit(when (ids.firstOrNull()) { R.id.chip_u_btc -> "BTC"; R.id.chip_u_usd -> "USD"; R.id.chip_u_brl -> "BRL"; else -> "SATS" })
+        }
         findViewById<Button>(R.id.btn_receive).setOnClickListener { show(Screen.RECEIVE) }
         findViewById<Button>(R.id.btn_send).setOnClickListener { show(Screen.SEND) }
         findViewById<Button>(R.id.btn_refresh).setOnClickListener { vm.refresh() }
@@ -217,10 +220,29 @@ class MainActivity : AppCompatActivity() {
                         "on-chain · $kind · ${it.network.name.lowercase()}"
                     } ?: ""
                 } }
-                launch { vm.balance.collect { b ->
-                    findViewById<TextView>(R.id.tv_balance).text = b?.let { "${btc(it.confirmedSats)} ₿" } ?: "…"
-                    findViewById<TextView>(R.id.tv_pending).text =
-                        if (b == null) "" else "${b.confirmedSats} sats" + (if (b.pendingSats != 0L) " · pendente: ${b.pendingSats} sats" else "")
+                launch { vm.balance.collect { renderBalance() } }
+                launch { vm.prices.collect { renderBalance() } }
+                launch { vm.unit.collect { u ->
+                    val id = when (u) { "BTC" -> R.id.chip_u_btc; "USD" -> R.id.chip_u_usd; "BRL" -> R.id.chip_u_brl; else -> R.id.chip_u_sats }
+                    findViewById<Chip>(id).isChecked = true
+                    renderBalance()
+                } }
+                launch { vm.signRows.collect { rows ->
+                    val box = findViewById<LinearLayout>(R.id.layout_summary)
+                    box.removeAllViews()
+                    rows.forEach { (k, v) ->
+                        val row = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, 4, 0, 4) }
+                        row.addView(TextView(this@MainActivity).apply {
+                            setTextAppearance(R.style.Body); textSize = 13f; text = k
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        })
+                        row.addView(TextView(this@MainActivity).apply {
+                            setTextAppearance(R.style.Body); textSize = 13f; text = v
+                            setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = android.view.Gravity.END
+                        })
+                        box.addView(row)
+                    }
+                    box.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
                 } }
                 launch { vm.receiveAddress.collect { addr ->
                     findViewById<TextView>(R.id.tv_receive_address).text = addr ?: ""
@@ -298,6 +320,38 @@ class MainActivity : AppCompatActivity() {
             }
         }
         dlg.show()
+    }
+
+    /** Saldo na unidade escolhida (sats, BTC, USD ou BRL). */
+    private fun renderBalance() {
+        val b = vm.balance.value
+        val tv = findViewById<TextView>(R.id.tv_balance)
+        val sub = findViewById<TextView>(R.id.tv_pending)
+        if (b == null) { tv.text = "…"; sub.text = ""; return }
+        val br = java.util.Locale("pt", "BR")
+        val sats = b.confirmedSats
+        val satsText = java.text.NumberFormat.getIntegerInstance(br).format(sats)
+        val pend = if (b.pendingSats != 0L) " · pendente: ${b.pendingSats} sats" else ""
+        val prices = vm.prices.value
+        fun small(main: String, unit: String) = android.text.SpannableString("$main $unit").apply {
+            setSpan(android.text.style.RelativeSizeSpan(0.6f), main.length, length, 0)
+        }
+        when (val u = vm.unit.value) {
+            "BTC" -> { tv.text = small(btc(sats).replace('.', ','), "BTC"); sub.text = "$satsText sats$pend" }
+            "USD", "BRL" -> {
+                if (prices == null) {
+                    tv.text = small(satsText, "sats")
+                    sub.text = "Cotação indisponível agora. Mostrando em sats.$pend"
+                } else {
+                    val rate = if (u == "USD") prices.usd else prices.brl
+                    val fiat = sats / 1e8 * rate
+                    val nf = java.text.NumberFormat.getNumberInstance(br).apply { minimumFractionDigits = 2; maximumFractionDigits = 2 }
+                    tv.text = small(nf.format(fiat), if (u == "USD") "US$" else "R$")
+                    sub.text = "$satsText sats · 1 BTC = ${(if (u == "USD") "US$ " else "R$ ") + java.text.NumberFormat.getIntegerInstance(br).format(rate)}$pend"
+                }
+            }
+            else -> { tv.text = small(satsText, "sats"); sub.text = "${btc(sats).replace('.', ',')} BTC$pend" }
+        }
     }
 
     private fun btc(sats: Long) = String.format(java.util.Locale.US, "%d.%08d", sats / 100_000_000L, sats % 100_000_000L)

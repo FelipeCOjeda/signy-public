@@ -226,6 +226,45 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <!-- CARTEIRA: reservada para a fase Lightning (Spark) -->
+                <LinearLayout style="@style/Card">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+                        <TextView
+                            style="@style/Px"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="CARTEIRA"
+                            android:textColor="@color/signy_violet"
+                            android:textSize="13sp" />
+                        <TextView
+                            style="@style/Body"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Spark · Lightning · DePix"
+                            android:textColor="@color/signy_ink_soft"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="Lightning chega na próxima fase. Será uma carteira separada do cofre, para valores pequenos do dia a dia."
+                        android:textColor="@color/signy_ink_soft"
+                        android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Signy.Button.Yellow"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="12dp"
+                        android:enabled="false"
+                        android:text="Lightning · em breve" />
+                </LinearLayout>
+
                 <LinearLayout style="@style/Card">
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -263,11 +302,38 @@
                     <TextView
                         android:id="@+id/tv_balance"
                         style="@style/Px.Big"
-                        android:textColor="@color/signy_green"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
                         android:text="…" />
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/cg_unit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:singleSelection="true"
+                        app:selectionRequired="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_u_sats"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Sats" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_u_btc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="BTC" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_u_usd"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="USD" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_u_brl"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="BRL" />
+                    </com.google.android.material.chip.ChipGroup>
                     <TextView
                         android:id="@+id/tv_pending"
                         style="@style/Body"
@@ -614,6 +680,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="ENVIO DO COFRE" />
+                    <LinearLayout
+                        android:id="@+id/layout_summary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone" />
                     <TextView
                         android:id="@+id/tv_sign_status"
                         style="@style/Body"

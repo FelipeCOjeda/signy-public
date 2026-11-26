@@ -15,6 +15,8 @@ import app.signy.crypto.SpendType
 import app.signy.crypto.hexToBytes
 import app.signy.crypto.parseSignedTxidHex
 import app.signy.network.BlockstreamClient
+import app.signy.network.BtcPrice
+import app.signy.network.BtcPrices
 import app.signy.network.FeeEstimates
 import app.signy.network.UtxoValueVerifier
 import app.signy.network.WalletScanner
@@ -113,6 +115,22 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
     private val _tipHeight = MutableStateFlow(0L)
     val tipHeight: StateFlow<Long> = _tipHeight.asStateFlow()
 
+    /** Linhas Para/Valor/Taxa/Troco mostradas enquanto a placa pede aprovação. */
+    private val _signRows = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    val signRows: StateFlow<List<Pair<String, String>>> = _signRows.asStateFlow()
+
+    private fun fmtSats(v: Long) = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(v) + " sats"
+    private fun shortAddr(a: String) = if (a.length > 18) a.take(8) + "…" + a.takeLast(6) else a
+
+    private val prefs = app.getSharedPreferences("signy_prefs", android.content.Context.MODE_PRIVATE)
+    private val _unit = MutableStateFlow(prefs.getString("balance_unit", "SATS") ?: "SATS")
+    /** Unidade do saldo: SATS, BTC, USD ou BRL. */
+    val unit: StateFlow<String> = _unit.asStateFlow()
+    fun setUnit(u: String) { _unit.value = u; prefs.edit().putString("balance_unit", u).apply() }
+
+    private val _prices = MutableStateFlow<BtcPrices?>(null)
+    val prices: StateFlow<BtcPrices?> = _prices.asStateFlow()
+
     private val _feeNote = MutableStateFlow("")
     val feeNote: StateFlow<String> = _feeNote.asStateFlow()
 
@@ -168,6 +186,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
         if (_send.value is SendState.Done || _send.value is SendState.Failed || _send.value is SendState.ExtSigned) {
             _send.value = SendState.Idle
             externalFlow = false
+            _signRows.value = emptyList()
         }
     }
     val sendBusy: Boolean get() = _send.value.let { it is SendState.Building || it is SendState.Signing || it is SendState.Broadcasting }
@@ -275,6 +294,8 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                     throw e
                 } catch (_: Exception) { }
                 fetchFees(ds, w.network)
+                // Cotação é só pra exibir o saldo; falhar não atrapalha nada.
+                withContext(Dispatchers.IO) { BtcPrice.fetch() }?.let { _prices.value = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -303,6 +324,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
         if (sendBusy) return
         retryNetwork = null
         externalFlow = false
+        _signRows.value = emptyList()
         _send.value = SendState.Building("Montando a transação…")
         viewModelScope.launch {
             val client = PokeSignerClient(getApplication())
@@ -324,6 +346,13 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                     // Confere cada valor contra a tx de origem antes de assinar (anti taxa inflada).
                     chosen.forEach { UtxoValueVerifier.verify(ds, w.network, it.utxo) }
                     val resolved = SpendResolver.resolve(chosen, destination, w.network, amountSats, sweep, feeRateSatPerVbyte, w.spendType)
+                    val feeSats = chosen.sumOf { it.utxo.valueSats } - resolved.sendAmount - (resolved.changeValue ?: 0L)
+                    _signRows.value = listOf(
+                        "Para" to shortAddr(destination),
+                        "Valor" to fmtSats(resolved.sendAmount),
+                        "Taxa" to fmtSats(feeSats),
+                        "Troco" to (resolved.changeValue?.let { fmtSats(it) + " (verificado)" } ?: "nenhum")
+                    )
                     val changeIndex = if (resolved.changeValue != null) scan.nextInternalIndex else null
                     PsbtAssembler.build(
                         chosen = resolved.chosen, destSpk = resolved.destSpk, sendAmount = resolved.sendAmount,
@@ -387,6 +416,14 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
         extSummary = summary
         extBaseName = baseName
         retryNetwork = null
+        _signRows.value = buildList {
+            val ext = summary.outputs.filter { !it.isChange }
+            add("Para" to (if (ext.size == 1) shortAddr(ext[0].address) else "${ext.size} destinos"))
+            add("Valor" to fmtSats(ext.sumOf { it.sats }))
+            add("Taxa" to (summary.feeSats?.let { fmtSats(it) } ?: "desconhecida"))
+            val change = summary.outputs.filter { it.isChange }.sumOf { it.sats }
+            add("Troco" to (if (change > 0) fmtSats(change) else "nenhum"))
+        }
         val network = summary.network ?: _wallet.value?.network ?: Network.MAINNET
         _send.value = SendState.Signing("Procurando o PokeSigner…", interactive = false)
         viewModelScope.launch {
