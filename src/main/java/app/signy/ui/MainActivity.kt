@@ -27,6 +27,7 @@ import app.signy.R
 import app.signy.ble.PokeSignerUi
 import app.signy.crypto.Network
 import app.signy.crypto.SpendType
+import app.signy.network.FeeEstimates
 import com.google.android.material.chip.Chip
 import com.google.android.material.textfield.TextInputEditText
 import com.google.zxing.BarcodeFormat
@@ -228,7 +229,7 @@ class MainActivity : AppCompatActivity() {
             R.id.rb_fee_manual -> {
                 val manual = findViewById<TextInputEditText>(R.id.et_fee).text?.toString()
                     ?.trim()?.replace(',', '.')?.toDoubleOrNull()
-                if (manual == null || manual < 0.5) { toast("Taxa manual: mínimo 0,5 sat/vB."); return }
+                if (manual == null || manual < FeeEstimates.MIN_RATE) { toast("Taxa manual: mínimo 0,5 sat/vB."); return }
                 if (manual > 1000) { toast("Taxa manual alta demais (máx. 1000 sat/vB)."); return }
                 manual
             }

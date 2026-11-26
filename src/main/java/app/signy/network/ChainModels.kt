@@ -36,7 +36,18 @@ data class FeeEstimates(
      *  tempo de confirmação de uma taxa arbitrária escolhida pelo usuário */
     val byBlockTarget: Map<Int, Double>
 ) {
+    /** Nenhuma estimativa fica abaixo da taxa mínima de relay (0,5 sat/vB). */
+    fun withMinimum(): FeeEstimates = FeeEstimates(
+        fastest = fastest.coerceAtLeast(MIN_RATE),
+        halfHour = halfHour.coerceAtLeast(MIN_RATE),
+        hour = hour.coerceAtLeast(MIN_RATE),
+        byBlockTarget = byBlockTarget.mapValues { it.value.coerceAtLeast(MIN_RATE) }
+    )
+
     companion object {
+        /** Taxa mínima aceita pelo app, em sat/vB. */
+        const val MIN_RATE = 0.5
+
         /** Usado quando a fonte está fora do ar — mantém a UI de taxa
          *  funcional (com estimativa aproximada) em vez de travar o envio. */
         val FALLBACK = FeeEstimates(

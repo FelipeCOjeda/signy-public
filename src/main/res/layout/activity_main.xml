@@ -539,7 +539,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:hint="Taxa em sat/vB (ex.: 2.5)"
+                        android:hint="Taxa em sat/vB (mínimo 0,5)"
                         android:visibility="gone">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/et_fee"

@@ -232,7 +232,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                     throw e
                 } catch (_: Exception) { }
                 _fees.value = withContext(Dispatchers.IO) {
-                    try { ds.getFeeEstimates(w.network) } catch (_: Exception) { FeeEstimates.FALLBACK }
+                    (try { ds.getFeeEstimates(w.network) } catch (_: Exception) { FeeEstimates.FALLBACK }).withMinimum()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -265,7 +265,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
             val client = PokeSignerClient(getApplication())
             var signedHex: String? = null
             try {
-                require(feeRateSatPerVbyte >= 0.5) { "Taxa mínima é 0.5 sat/vB" }
+                require(feeRateSatPerVbyte >= FeeEstimates.MIN_RATE) { "Taxa mínima é 0,5 sat/vB" }
                 val ds = NodePrefs.dataSource(getApplication())
 
                 val built = withContext(Dispatchers.IO) {
