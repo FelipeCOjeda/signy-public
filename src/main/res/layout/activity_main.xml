@@ -1,382 +1,669 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/signy_bg"
-    android:fillViewport="true">
+    android:background="@drawable/bg_dots"
+    android:orientation="vertical"
+    android:fitsSystemWindows="true">
 
+    <!-- Cabeçalho -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp">
 
         <TextView
-            android:id="@+id/tv_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="SIGNY"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:fontFamily="monospace"
-            android:textColor="@color/signy_ink"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/tv_message"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/signy_red"
-            android:layout_marginBottom="8dp"
+            android:id="@+id/tv_back"
+            style="@style/Px.Title"
+            android:layout_width="40dp"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:text="◀"
+            android:contentDescription="Voltar"
             android:visibility="gone" />
 
-        <!-- CONECTAR -->
+        <ImageView
+            android:id="@+id/img_header"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="10dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/signy_normal" />
+
         <LinearLayout
-            android:id="@+id/screen_connect"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
+            android:layout_weight="1"
+            android:orientation="vertical">
             <TextView
+                android:id="@+id/tv_title"
+                style="@style/Px.Title"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Conecte o seu PokeSigner por Bluetooth. A chave privada nunca sai da placa: o Signy só lê a chave pública."
-                android:textColor="@color/signy_ink_soft"
-                android:layout_marginBottom="16dp" />
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chips_network"
+                android:text="SIGNY"
+                android:textSize="16sp" />
+            <TextView
+                android:id="@+id/tv_sub"
+                style="@style/Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:singleSelection="true"
-                app:selectionRequired="true">
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_mainnet"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Mainnet"
-                    android:checked="true" />
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_testnet"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Testnet" />
-            </com.google.android.material.chip.ChipGroup>
-
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chips_type"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                app:singleSelection="true"
-                app:selectionRequired="true">
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_segwit"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="SegWit (bc1q)"
-                    android:checked="true" />
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chip_taproot"
-                    style="@style/Widget.MaterialComponents.Chip.Choice"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Taproot (bc1p)" />
-            </com.google.android.material.chip.ChipGroup>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_connect"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Conectar PokeSigner" />
+                android:layout_marginTop="6dp"
+                android:text="carteira on-chain" />
         </LinearLayout>
 
-        <!-- INICIO -->
+        <TextView
+            android:id="@+id/tv_fp"
+            style="@style/Body"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:textColor="@color/signy_ink"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
         <LinearLayout
-            android:id="@+id/screen_home"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:visibility="gone">
+            android:paddingStart="18dp"
+            android:paddingEnd="18dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="12dp">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/signy_card"
-                app:strokeColor="@color/signy_ink"
-                app:strokeWidth="2dp"
-                app:cardCornerRadius="8dp"
-                android:layout_marginBottom="16dp">
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="COFRE (on-chain)"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/signy_ink_soft" />
-                    <TextView
-                        android:id="@+id/tv_balance"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="…"
-                        android:textSize="28sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/signy_ink" />
-                    <TextView
-                        android:id="@+id/tv_pending"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/signy_ink_soft" />
-                    <TextView
-                        android:id="@+id/tv_fp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:textSize="12sp"
-                        android:fontFamily="monospace"
-                        android:textColor="@color/signy_ink_soft" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="8dp">
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_receive"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="8dp"
-                    android:text="Receber" />
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_send"
-                    android:layout_width="0dp"
-                    android:layout_height="56dp"
-                    android:layout_weight="1"
-                    android:text="Enviar" />
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_refresh"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Atualizar saldo"
-                android:layout_marginBottom="8dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_forget"
-                style="@style/Widget.MaterialComponents.Button.TextButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Desconectar este PokeSigner"
-                android:textColor="@color/signy_red" />
-        </LinearLayout>
-
-        <!-- RECEBER -->
-        <LinearLayout
-            android:id="@+id/screen_receive"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center_horizontal"
-            android:visibility="gone">
-            <ImageView
-                android:id="@+id/img_receive_qr"
-                android:layout_width="240dp"
-                android:layout_height="240dp"
-                android:background="@android:color/white"
-                android:padding="10dp"
-                android:layout_marginBottom="12dp" />
             <TextView
-                android:id="@+id/tv_receive_address"
+                android:id="@+id/tv_message"
+                style="@style/Body"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textIsSelectable="true"
-                android:gravity="center"
-                android:fontFamily="monospace"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_dashed"
+                android:padding="12dp"
+                android:textColor="@color/signy_red"
+                android:textStyle="bold"
                 android:textSize="13sp"
-                android:layout_marginBottom="16dp" />
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_copy_address"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Copiar endereço" />
-        </LinearLayout>
+                android:visibility="gone" />
 
-        <!-- ENVIAR -->
-        <LinearLayout
-            android:id="@+id/screen_send"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Endereço de destino"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_dest"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="textNoSuggestions"
-                    android:fontFamily="monospace" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:hint="Valor em sats"
-                style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/et_amount"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number" />
-            </com.google.android.material.textfield.TextInputLayout>
-
-            <CheckBox
-                android:id="@+id/cb_sweep"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Enviar tudo (descontando a taxa)" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Taxa"
-                android:fontFamily="monospace"
-                android:layout_marginTop="8dp" />
-            <RadioGroup
-                android:id="@+id/rg_fee"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-                <RadioButton android:id="@+id/rb_fee_fast" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Rápida" />
-                <RadioButton android:id="@+id/rb_fee_half" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Média" android:checked="true" />
-                <RadioButton android:id="@+id/rb_fee_slow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Econômica" />
-            </RadioGroup>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Modo de envio"
-                android:fontFamily="monospace"
-                android:layout_marginTop="8dp" />
-            <RadioGroup
-                android:id="@+id/rg_mode"
+            <!-- CONECTAR -->
+            <LinearLayout
+                android:id="@+id/screen_connect"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:layout_marginBottom="12dp">
-                <RadioButton android:id="@+id/rb_mode_internet" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Internet" android:checked="true" />
-                <RadioButton android:id="@+id/rb_mode_tor" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tor (precisa do Orbot)" />
-            </RadioGroup>
+                android:visibility="gone">
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_sign_send"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:text="Assinar no PokeSigner" />
-        </LinearLayout>
+                <LinearLayout style="@style/Card" android:gravity="center_horizontal">
+                    <ImageView
+                        android:id="@+id/img_connect"
+                        android:layout_width="96dp"
+                        android:layout_height="96dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/signy_welcome" />
+                    <TextView
+                        android:id="@+id/tv_connect_title"
+                        style="@style/Px"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="OLÁ!"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/tv_connect_hint"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center"
+                        android:text="Conecte o seu PokeSigner por Bluetooth. A chave privada nunca sai da placa: o Signy só lê a chave pública." />
+                </LinearLayout>
 
-        <!-- APROVAR / ASSINADO -->
-        <LinearLayout
-            android:id="@+id/screen_sign"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
+                <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="REDE" />
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chips_network"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:singleSelection="true"
+                        app:selectionRequired="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_mainnet"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Mainnet"
+                            android:checked="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_testnet"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Testnet" />
+                    </com.google.android.material.chip.ChipGroup>
 
-            <TextView
-                android:id="@+id/tv_sign_status"
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="ENDEREÇOS" />
+                    <com.google.android.material.chip.ChipGroup
+                        android:id="@+id/chips_type"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        app:singleSelection="true"
+                        app:selectionRequired="true">
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_segwit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="SegWit (bc1q)"
+                            android:checked="true" />
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip_taproot"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Taproot (bc1p)" />
+                    </com.google.android.material.chip.ChipGroup>
+
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Se o Android pedir um código de pareamento, digite os 6 números que aparecem na tela do PokeSigner." />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_connect"
+                        style="@style/Signy.Button.Mint"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="14dp"
+                        android:text="Conectar PokeSigner" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- INÍCIO -->
+            <LinearLayout
+                android:id="@+id/screen_home"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="15sp"
-                android:layout_marginBottom="16dp" />
+                android:orientation="vertical"
+                android:visibility="gone">
 
+                <LinearLayout style="@style/Card">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <ImageView
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_marginEnd="12dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/signy_vault" />
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+                            <TextView
+                                style="@style/Px"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="COFRE SIGNY"
+                                android:textColor="@color/signy_violet"
+                                android:textSize="11sp" />
+                            <TextView
+                                android:id="@+id/tv_vault_info"
+                                style="@style/Body"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_balance"
+                        style="@style/Px.Big"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="…" />
+                    <TextView
+                        android:id="@+id/tv_pending"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="A chave fica só no PokeSigner. Para gastar, ele mostra tudo na telinha e espera o seu OK." />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_receive"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="Receber" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_send"
+                            style="@style/Signy.Button.Red"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="Enviar" />
+                    </LinearLayout>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_refresh"
+                        style="@style/Signy.Button.Mint"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Atualizar saldo" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_forget"
+                    style="@style/Signy.Button.Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Desconectar este PokeSigner" />
+            </LinearLayout>
+
+            <!-- RECEBER -->
             <LinearLayout
-                android:id="@+id/layout_controls"
+                android:id="@+id/screen_receive"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/Card" android:gravity="center_horizontal">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="ENDEREÇO DO COFRE" />
+                    <ImageView
+                        android:id="@+id/img_receive_qr"
+                        android:layout_width="240dp"
+                        android:layout_height="240dp"
+                        android:background="@drawable/bg_code"
+                        android:contentDescription="QR do endereço de recebimento"
+                        android:padding="10dp" />
+                    <TextView
+                        android:id="@+id/tv_receive_address"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_dashed"
+                        android:fontFamily="monospace"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:textColor="@color/signy_ink"
+                        android:textIsSelectable="true"
+                        android:textSize="13sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_copy_address"
+                        style="@style/Signy.Button.Mint"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:text="Copiar endereço" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ENVIAR -->
+            <LinearLayout
+                android:id="@+id/screen_send"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ENVIO DO COFRE" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Signy.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Endereço de destino">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_dest"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:inputType="textNoSuggestions" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Signy.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="Valor em sats">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_amount"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <CheckBox
+                        android:id="@+id/cb_sweep"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Enviar tudo (descontando a taxa)" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TAXA" />
+                    <RadioGroup
+                        android:id="@+id/rg_fee"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <RadioButton android:id="@+id/rb_fee_fast" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Rápida" />
+                        <RadioButton android:id="@+id/rb_fee_half" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Média" android:checked="true" />
+                        <RadioButton android:id="@+id/rb_fee_slow" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Econômica" />
+                        <RadioButton android:id="@+id/rb_fee_manual" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Manual (sat/vB)" />
+                    </RadioGroup>
+                    <TextView
+                        android:id="@+id/tv_fee_hint"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/til_fee"
+                        style="@style/Signy.Input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:hint="Taxa em sat/vB (ex.: 2.5)"
+                        android:visibility="gone">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/et_fee"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="numberDecimal" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="MODO DE ENVIO" />
+                    <RadioGroup
+                        android:id="@+id/rg_mode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <RadioButton android:id="@+id/rb_mode_internet" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Internet" android:checked="true" />
+                        <RadioButton android:id="@+id/rb_mode_tor" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Tor (precisa do Orbot)" />
+                    </RadioGroup>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_sign_send"
+                        style="@style/Signy.Button.Red"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="14dp"
+                        android:text="Assinar no PokeSigner" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- APROVAR / ASSINADO -->
+            <LinearLayout
+                android:id="@+id/screen_sign"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="8dp">
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_prev"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
-                        android:layout_marginEnd="6dp" android:text="◀" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_next"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
-                        android:layout_marginEnd="6dp" android:text="▶" />
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_cancel_sign"
-                        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                        android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
-                        android:text="✖" />
-                </LinearLayout>
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="Código da tela da placa (6 dígitos)"
-                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_code"
+                    android:id="@+id/card_sign_flow"
+                    style="@style/Card">
+                    <TextView
+                        android:id="@+id/tv_sign_label"
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ENVIO DO COFRE" />
+                    <TextView
+                        android:id="@+id/tv_sign_status"
+                        style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="number"
-                        android:maxLength="6"
+                        android:textColor="@color/signy_ink"
+                        android:textSize="14sp" />
+
+                    <LinearLayout
+                        android:id="@+id/layout_controls"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_prev"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="◀ Anterior"
+                                android:textSize="12sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_next"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="6dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="Próxima ▶"
+                                android:textSize="12sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btn_cancel_sign"
+                                style="@style/Signy.Button.Red"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:text="✖ Cancelar"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/Px.Label"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:text="CÓDIGO DA PLACA" />
+                        <TextView
+                            style="@style/Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:text="Confira tudo na tela do PokeSigner e digite aqui o código de 6 dígitos que aparece na telinha dele." />
+                        <EditText
+                            android:id="@+id/et_code"
+                            style="@style/Px"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            android:background="@drawable/bg_code"
+                            android:gravity="center"
+                            android:hint="······"
+                            android:importantForAutofill="no"
+                            android:inputType="number"
+                            android:letterSpacing="0.35"
+                            android:maxLength="6"
+                            android:textSize="18sp" />
+                        <TextView
+                            style="@style/Body"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="3 tentativas · ou segure o botão BOOT por 2 s" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_confirm_code"
+                            style="@style/Signy.Button.Green"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:layout_marginTop="12dp"
+                            android:text="Aprovar" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_sign_back"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:text="Voltar"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <!-- Assinado -->
+                <LinearLayout
+                    android:id="@+id/card_done"
+                    style="@style/Card"
+                    android:gravity="center_horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:layout_width="120dp"
+                        android:layout_height="120dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/signy_signed" />
+                    <TextView
+                        style="@style/Px"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.6"
+                        android:text="Transação\nassinada!"
+                        android:textSize="14sp" />
+                    <TextView
+                        android:id="@+id/tv_done_sub"
+                        style="@style/Body"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Assinada e transmitida" />
+                    <TextView
+                        android:id="@+id/tv_txid"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_dashed"
                         android:fontFamily="monospace"
-                        android:textSize="18sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_confirm_code"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:text="Aprovar com o código" />
+                        android:padding="10dp"
+                        android:textColor="@color/signy_ink"
+                        android:textIsSelectable="true"
+                        android:textSize="12sp" />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_explorer"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="Ver no explorador" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_done_back"
+                            style="@style/Signy.Button.Mint"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:text="Voltar ao início" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/tv_txid"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textIsSelectable="true"
-                android:fontFamily="monospace"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_sign_back"
-                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:text="Voltar ao início"
-                android:layout_marginTop="12dp"
-                android:visibility="gone" />
         </LinearLayout>
+    </ScrollView>
 
+    <!-- Balão de fala do Signy -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="21dp">
+        <ImageView
+            android:id="@+id/img_mascot"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/signy_happy" />
+        <TextView
+            android:id="@+id/tv_mascot"
+            style="@style/Px.Speech"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Oi! Eu guardo suas chaves e só assino com o seu OK. ▼" />
     </LinearLayout>
-</ScrollView>
+</LinearLayout>
