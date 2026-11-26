@@ -149,9 +149,10 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val ds = NodePrefs.dataSource(getApplication())
                 val scan = withContext(Dispatchers.IO) {
+                    // Scan completo (do índice 0): o saldo é a soma de TODOS os endereços usados.
+                    // Começar de nextExternalIndex fazia o endereço que já recebeu sair da conta.
                     WalletScanner.scan(
                         xpub = w.xpub, network = w.network, spendType = w.spendType,
-                        startExternalIndex = w.nextExternalIndex, startInternalIndex = w.nextInternalIndex,
                         dataSource = ds
                     )
                 }
