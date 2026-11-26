@@ -165,9 +165,9 @@ class MainActivity : AppCompatActivity() {
                     } ?: ""
                 } }
                 launch { vm.balance.collect { b ->
-                    findViewById<TextView>(R.id.tv_balance).text = b?.let { "${it.confirmedSats} sats" } ?: "…"
+                    findViewById<TextView>(R.id.tv_balance).text = b?.let { "${btc(it.confirmedSats)} ₿" } ?: "…"
                     findViewById<TextView>(R.id.tv_pending).text =
-                        if (b != null && b.pendingSats != 0L) "pendente: ${b.pendingSats} sats" else ""
+                        if (b == null) "" else "${b.confirmedSats} sats" + (if (b.pendingSats != 0L) " · pendente: ${b.pendingSats} sats" else "")
                 } }
                 launch { vm.receiveAddress.collect { addr ->
                     findViewById<TextView>(R.id.tv_receive_address).text = addr ?: ""
@@ -213,30 +213,34 @@ class MainActivity : AppCompatActivity() {
             BroadcastMode.Tor else BroadcastMode.Internet
 
         val net = vm.wallet.value?.network
-        val netName = if (net == Network.MAINNET) "MAINNET" else "TESTNET"
-        val groups = dest.chunked(4).joinToString(" ")
-        val valor = if (sweep) "TUDO (descontando a taxa)" else "$amount sats"
-        val warnings = StringBuilder()
-        if (sweep) warnings.append("\n⚠ Vai esvaziar o cofre.")
-        if (fee > fees.fastest * 2) warnings.append("\n⚠ Taxa mais de 2× a \"Rápida\" atual.")
-        if (net != Network.MAINNET) warnings.append("\n⚠ Rede de TESTE: não são bitcoins reais.")
-        androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Revise antes de assinar")
-            .setMessage(
-                "Rede: $netName\nPara:\n$groups\n\nValor: $valor\nTaxa: ${fmtFee(fee)} sat/vB" +
-                    "\nModo: ${if (mode == BroadcastMode.Tor) "Tor" else "Internet"}$warnings" +
-                    "\n\nConfira também na telinha do PokeSigner."
-            )
-            .setPositiveButton("Continuar") { _, _ ->
-                PokeSignerUi.ensureReady(this) {
-                    sending = true
-                    show(Screen.SIGN)
-                    vm.send(dest, if (sweep) null else amount, sweep, fee, mode)
-                }
+        val warnings = mutableListOf<String>()
+        if (sweep) warnings += "▶ Vai esvaziar o cofre."
+        if (fee > fees.fastest * 2) warnings += "▶ Taxa mais de 2x a Rápida."
+        if (net != Network.MAINNET) warnings += "▶ Rede de TESTE, não são bitcoins reais."
+
+        val v = layoutInflater.inflate(R.layout.dialog_review, null)
+        v.findViewById<TextView>(R.id.tv_rv_net).text = if (net == Network.MAINNET) "MAINNET" else "TESTNET"
+        v.findViewById<TextView>(R.id.tv_rv_dest).text = dest.chunked(4).joinToString(" ")
+        v.findViewById<TextView>(R.id.tv_rv_amount).text = if (sweep) "TUDO" else "${btc(amount!!)} ₿"
+        v.findViewById<TextView>(R.id.tv_rv_fee).text = "${fmtFee(fee)} sat/vB · ${mode.name.uppercase()}"
+        v.findViewById<TextView>(R.id.tv_rv_warn).apply {
+            if (warnings.isNotEmpty()) { text = warnings.joinToString("\n"); visibility = View.VISIBLE }
+        }
+        val dlg = androidx.appcompat.app.AlertDialog.Builder(this).setView(v).create()
+        dlg.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        v.findViewById<Button>(R.id.btn_rv_cancel).setOnClickListener { dlg.dismiss() }
+        v.findViewById<Button>(R.id.btn_rv_ok).setOnClickListener {
+            dlg.dismiss()
+            PokeSignerUi.ensureReady(this) {
+                sending = true
+                show(Screen.SIGN)
+                vm.send(dest, if (sweep) null else amount, sweep, fee, mode)
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        }
+        dlg.show()
     }
+
+    private fun btc(sats: Long) = String.format(java.util.Locale.US, "%d.%08d", sats / 100_000_000L, sats % 100_000_000L)
 
     private fun renderSigner(s: SignerState) {
         val status = findViewById<TextView>(R.id.tv_sign_status)

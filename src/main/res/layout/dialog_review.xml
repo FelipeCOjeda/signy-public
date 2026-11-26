@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_card"
+    android:orientation="vertical"
+    android:padding="25dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/Px"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="REVISE"
+            android:textColor="@color/signy_violet"
+            android:textSize="11sp" />
+        <TextView
+            android:id="@+id/tv_rv_net"
+            style="@style/Px"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#3050C0"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/Px"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="PARA"
+        android:textColor="@color/signy_violet"
+        android:textSize="10sp" />
+    <TextView
+        android:id="@+id/tv_rv_dest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="monospace"
+        android:textColor="@color/signy_ink"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <TextView
+        style="@style/Px"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="VALOR"
+        android:textColor="@color/signy_violet"
+        android:textSize="10sp" />
+    <TextView
+        android:id="@+id/tv_rv_amount"
+        style="@style/Px"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/signy_green"
+        android:textSize="13sp" />
+
+    <TextView
+        style="@style/Px"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="TAXA"
+        android:textColor="@color/signy_violet"
+        android:textSize="10sp" />
+    <TextView
+        android:id="@+id/tv_rv_fee"
+        style="@style/Px"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textSize="11sp" />
+
+    <TextView
+        android:id="@+id/tv_rv_warn"
+        style="@style/Px"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:lineSpacingMultiplier="1.6"
+        android:textColor="@color/signy_red"
+        android:textSize="9sp"
+        android:visibility="gone" />
+
+    <TextView
+        style="@style/Body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Confira também na telinha do PokeSigner." />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:orientation="horizontal">
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_rv_cancel"
+            style="@style/Signy.Button.Red"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:text="✖ Cancelar" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_rv_ok"
+            style="@style/Signy.Button.Green"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="Continuar" />
+    </LinearLayout>
+</LinearLayout>
