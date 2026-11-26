@@ -230,44 +230,6 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-                        <TextView
-                            style="@style/Px"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="CARTEIRA"
-                            android:textColor="@color/signy_violet"
-                            android:textSize="13sp" />
-                        <TextView
-                            style="@style/Body"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Spark · Lightning · DePix"
-                            android:textColor="@color/signy_ink_soft"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-                    <TextView
-                        style="@style/Body"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="Lightning chega na próxima fase. Será uma carteira separada do cofre, para valores pequenos do dia a dia."
-                        android:textColor="@color/signy_ink_soft"
-                        android:textSize="12sp" />
-                    <com.google.android.material.button.MaterialButton
-                        style="@style/Signy.Button.Yellow"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="12dp"
-                        android:enabled="false"
-                        android:text="Lightning · em breve" />
-                </LinearLayout>
-
-                <LinearLayout style="@style/Card">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
                         <ImageView
