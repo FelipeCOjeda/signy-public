@@ -232,7 +232,7 @@
                                 android:layout_height="wrap_content"
                                 android:text="COFRE SIGNY"
                                 android:textColor="@color/signy_violet"
-                                android:textSize="11sp" />
+                                android:textSize="13sp" />
                             <TextView
                                 android:id="@+id/tv_vault_info"
                                 style="@style/Body"
@@ -298,7 +298,7 @@
                     style="@style/Signy.Button.Text"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Desconectar este PokeSigner" />
+                    android:text="Desconectar" />
             </LinearLayout>
 
             <!-- RECEBER -->
@@ -500,7 +500,7 @@
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
                                 android:text="◀ Anterior"
-                                android:textSize="12sp" />
+                                android:textSize="9sp" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_next"
                                 android:layout_width="0dp"
@@ -510,7 +510,7 @@
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
                                 android:text="Próxima ▶"
-                                android:textSize="12sp" />
+                                android:textSize="9sp" />
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/btn_cancel_sign"
                                 style="@style/Signy.Button.Red"
@@ -520,7 +520,7 @@
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
                                 android:text="✖ Cancelar"
-                                android:textSize="12sp" />
+                                android:textSize="9sp" />
                         </LinearLayout>
 
                         <TextView
@@ -569,7 +569,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginTop="14dp"
-                        android:text="Tentar transmitir de novo"
+                        android:text="Retransmitir"
                         android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
@@ -600,7 +600,7 @@
                         android:gravity="center"
                         android:lineSpacingMultiplier="1.6"
                         android:text="Transação\nassinada!"
-                        android:textSize="14sp" />
+                        android:textSize="16sp" />
                     <TextView
                         android:id="@+id/tv_done_sub"
                         style="@style/Body"
@@ -639,7 +639,7 @@
                             android:layout_weight="1"
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
-                            android:text="Ver no explorador" />
+                            android:text="Explorador" />
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btn_done_back"
                             style="@style/Signy.Button.Mint"
@@ -648,7 +648,7 @@
                             android:layout_weight="1"
                             android:paddingStart="4dp"
                             android:paddingEnd="4dp"
-                            android:text="Voltar ao início" />
+                            android:text="Início" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

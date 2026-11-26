@@ -14,6 +14,9 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="materialButtonStyle">@style/Signy.Button</item>
         <item name="chipStyle">@style/Signy.Chip</item>
+        <item name="radioButtonStyle">@style/Signy.Radio</item>
+        <item name="checkboxStyle">@style/Signy.Check</item>
+        <item name="editTextStyle">@style/Widget.MaterialComponents.TextInputEditText.OutlinedBox</item>
     </style>
 
     <!-- Texto: títulos em Press Start 2P, corpo em Inter -->
@@ -23,26 +26,26 @@
         <item name="android:includeFontPadding">false</item>
     </style>
     <style name="Px.Title" parent="Px">
-        <item name="android:textSize">13sp</item>
+        <item name="android:textSize">14sp</item>
     </style>
     <style name="Px.Label" parent="Px">
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">12sp</item>
         <item name="android:textColor">@color/signy_violet</item>
-        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:layout_marginBottom">12dp</item>
     </style>
     <style name="Px.Big" parent="Px">
-        <item name="android:textSize">16sp</item>
+        <item name="android:textSize">20sp</item>
         <item name="android:lineSpacingMultiplier">1.4</item>
     </style>
     <style name="Px.Speech" parent="Px">
-        <item name="android:textSize">10sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:lineSpacingMultiplier">1.7</item>
     </style>
     <style name="Body">
         <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/signy_ink_soft</item>
-        <item name="android:lineSpacingMultiplier">1.25</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/signy_ink</item>
+        <item name="android:lineSpacingMultiplier">1.3</item>
     </style>
 
     <!-- Cartão com borda dupla (Game Boy) -->
@@ -62,10 +65,10 @@
         <item name="strokeColor">@color/signy_ink</item>
         <item name="backgroundTint">@color/signy_card</item>
         <item name="android:textColor">@color/signy_ink</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/press_start_2p</item>
+        <item name="android:textSize">10sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.02</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
@@ -89,9 +92,20 @@
     <style name="Signy.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="cornerRadius">0dp</item>
         <item name="android:textColor">@color/signy_red</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">@font/press_start_2p</item>
+        <item name="android:textSize">9sp</item>
+        <item name="android:textAllCaps">true</item>
+    </style>
+
+    <style name="Signy.Radio" parent="Widget.MaterialComponents.CompoundButton.RadioButton">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/signy_ink</item>
+        <item name="android:paddingStart">8dp</item>
+    </style>
+    <style name="Signy.Check" parent="Widget.MaterialComponents.CompoundButton.CheckBox">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/signy_ink</item>
+        <item name="android:paddingStart">8dp</item>
     </style>
 
     <style name="Signy.Chip" parent="Widget.MaterialComponents.Chip.Choice">
@@ -100,8 +114,8 @@
         <item name="chipStrokeWidth">2dp</item>
         <item name="chipCornerRadius">0dp</item>
         <item name="android:textColor">@color/signy_ink</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">@font/press_start_2p</item>
+        <item name="android:textSize">10sp</item>
         <item name="checkedIconVisible">false</item>
         <item name="rippleColor">@color/signy_violet</item>
     </style>
