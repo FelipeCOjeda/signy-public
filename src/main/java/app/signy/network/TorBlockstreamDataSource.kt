@@ -29,6 +29,9 @@ class TorBlockstreamDataSource(private val proxy: Proxy) : ChainDataSource {
     override fun getUtxos(address: String, network: Network): List<RemoteUtxo> =
         BlockstreamClient.getUtxosViaProxy(address, network, proxy)
 
+    override fun getAddressHistory(address: String, network: Network): List<TxRef> =
+        BlockstreamClient.getAddressHistoryViaProxy(address, network, proxy)
+
     override fun getFeeEstimates(network: Network): FeeEstimates =
         BlockstreamClient.getFeeEstimatesViaProxy(network, proxy)
 

@@ -258,6 +258,13 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp" />
                     <TextView
+                        android:id="@+id/tv_frozen"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#3050C0"
+                        android:visibility="gone" />
+                    <TextView
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -283,6 +290,27 @@
                             android:layout_height="48dp"
                             android:layout_weight="1"
                             android:text="Enviar" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_history"
+                            style="@style/Signy.Button.Yellow"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="Histórico" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_utxos"
+                            style="@style/Signy.Button.Yellow"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:text="UTXOs" />
                     </LinearLayout>
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_refresh"
@@ -345,6 +373,87 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <!-- HISTÓRICO -->
+            <LinearLayout
+                android:id="@+id/screen_history"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="TRANSAÇÕES" />
+                    <TextView
+                        android:id="@+id/tv_history_empty"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Nenhuma transação ainda. Toque em Atualizar saldo na tela inicial." />
+                    <LinearLayout
+                        android:id="@+id/list_history"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- UTXOS -->
+            <LinearLayout
+                android:id="@+id/screen_utxos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+                <LinearLayout style="@style/Card">
+                    <TextView
+                        style="@style/Px.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="MOEDAS (UTXOs)" />
+                    <TextView
+                        android:id="@+id/tv_utxo_summary"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/signy_ink_soft"
+                        android:textSize="12sp"
+                        android:text="Congele uma moeda para ela nunca ser gasta. Marque &quot;Usar&quot; para escolher exatamente quais moedas entram no próximo envio." />
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_utxo_clear"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:text="Limpar" />
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_utxo_send"
+                            style="@style/Signy.Button.Red"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:text="Enviar" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/list_utxos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- ENVIAR -->
             <LinearLayout
                 android:id="@+id/screen_send"
@@ -359,6 +468,16 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="ENVIO DO COFRE" />
+                    <TextView
+                        android:id="@+id/tv_send_sel"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_dashed"
+                        android:padding="10dp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Signy.Input"

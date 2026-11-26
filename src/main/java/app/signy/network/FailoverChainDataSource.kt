@@ -81,6 +81,9 @@ class FailoverChainDataSource(
         sticky = null
     }
 
+    override fun getAddressHistory(address: String, network: Network) =
+        withFailover { it.getAddressHistory(address, network) }
+
     override fun getRawTx(txid: String, network: Network) =
         withFailover { it.getRawTx(txid, network) }
 

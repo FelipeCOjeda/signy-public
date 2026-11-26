@@ -49,5 +49,10 @@ class SignyStore(context: Context) {
         prefs.edit().putString("wallet", j.toString()).apply()
     }
 
-    fun clear() = prefs.edit().remove("wallet").apply()
+    /** UTXOs congelados ("txid:vout"): ficam fora de qualquer envio até serem descongelados. */
+    fun loadFrozen(): Set<String> = prefs.getStringSet("frozen", emptySet())?.toSet() ?: emptySet()
+
+    fun saveFrozen(keys: Set<String>) = prefs.edit().putStringSet("frozen", keys.toSet()).apply()
+
+    fun clear() = prefs.edit().remove("wallet").remove("frozen").apply()
 }

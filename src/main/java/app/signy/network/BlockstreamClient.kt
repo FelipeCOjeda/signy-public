@@ -87,6 +87,36 @@ object BlockstreamClient : ChainDataSource {
         )
     }
 
+    override fun getAddressHistory(address: String, network: Network): List<TxRef> =
+        fetchHistory(address, network, null)
+
+    fun getAddressHistoryViaProxy(address: String, network: Network, proxy: Proxy): List<TxRef> =
+        fetchHistory(address, network, proxy)
+
+    /** Esplora: 1ª página = mempool + 25 confirmadas; as demais por /txs/chain/{último txid}. */
+    private fun fetchHistory(address: String, network: Network, proxy: Proxy?): List<TxRef> {
+        val out = LinkedHashMap<String, TxRef>()
+        var path = "/address/$address/txs"
+        repeat(MAX_HISTORY_PAGES) {
+            val arr = JSONArray(if (proxy == null) getWithFallback(network, path) else getWithFallback(network, path, proxy))
+            var lastConfirmed: String? = null
+            var confirmedInPage = 0
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val txid = o.getString("txid")
+                val st = o.getJSONObject("status")
+                val confirmed = st.optBoolean("confirmed", false)
+                out[txid] = TxRef(txid, if (confirmed) st.optLong("block_height", 0L) else 0L)
+                if (confirmed) { lastConfirmed = txid; confirmedInPage++ }
+            }
+            if (confirmedInPage < 25 || lastConfirmed == null) return out.values.toList()
+            path = "/address/$address/txs/chain/$lastConfirmed"
+        }
+        return out.values.toList()
+    }
+
+    private const val MAX_HISTORY_PAGES = 8
+
     override fun getUtxos(address: String, network: Network): List<RemoteUtxo> =
         parseUtxos(getWithFallback(network, "/address/$address/utxo"))
 

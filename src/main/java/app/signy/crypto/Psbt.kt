@@ -460,7 +460,7 @@ fun parseSignedTxidHex(rawTxHex: String): String {
 }
 
 /** Resultado de [parseRawTx]: txid recalculado a partir dos bytes recebidos + as saídas da tx. */
-data class ParsedRawTx(val txid: String, val outputs: List<TxOut>)
+data class ParsedRawTx(val txid: String, val outputs: List<TxOut>, val inputs: List<TxIn> = emptyList())
 
 /**
  * Parseia uma transação bruta em hex (formato legado OU com marker/flag/
@@ -510,7 +510,7 @@ fun parseRawTx(rawTxHex: String): ParsedRawTx {
     val lockTime = buf.int.toLong() and 0xffffffffL
 
     val txid = UnsignedTransaction(version, inputs, outputs, lockTime).txid()
-    return ParsedRawTx(txid, outputs)
+    return ParsedRawTx(txid, outputs, inputs)
 }
 
 /** key||value de um par PSBT (BIP174: varint(len)+bytes pra cada um). */

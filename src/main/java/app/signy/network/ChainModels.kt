@@ -6,6 +6,9 @@ package app.signy.network
  * API Esplora (chain_stats/mempool_stats); movidos pra cá pra qualquer
  * [ChainDataSource] poder construir os mesmos tipos.
  */
+/** Referência a uma tx de um endereço: [height] <= 0 = ainda na mempool. */
+data class TxRef(val txid: String, val height: Long)
+
 data class AddressStats(
     val address: String,
     val confirmedSats: Long,

@@ -48,7 +48,7 @@ class MainActivity : AppCompatActivity() {
         const val SAY_ERROR = "Ops! Não consegui. Veja o aviso e tente de novo. ▼"
     }
 
-    private enum class Screen { CONNECT, HOME, RECEIVE, SEND, SIGN }
+    private enum class Screen { CONNECT, HOME, RECEIVE, SEND, SIGN, HISTORY, UTXOS }
 
     private val vm: SignyViewModel by viewModels()
     private var screen = Screen.CONNECT
@@ -69,7 +69,9 @@ class MainActivity : AppCompatActivity() {
             Screen.HOME to findViewById(R.id.screen_home),
             Screen.RECEIVE to findViewById(R.id.screen_receive),
             Screen.SEND to findViewById(R.id.screen_send),
-            Screen.SIGN to findViewById(R.id.screen_sign)
+            Screen.SIGN to findViewById(R.id.screen_sign),
+            Screen.HISTORY to findViewById(R.id.screen_history),
+            Screen.UTXOS to findViewById(R.id.screen_utxos)
         )
 
         val tvMessage = findViewById<TextView>(R.id.tv_message)
@@ -86,6 +88,14 @@ class MainActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btn_receive).setOnClickListener { show(Screen.RECEIVE) }
         findViewById<Button>(R.id.btn_send).setOnClickListener { show(Screen.SEND) }
         findViewById<Button>(R.id.btn_refresh).setOnClickListener { vm.refresh() }
+        findViewById<Button>(R.id.btn_history).setOnClickListener { show(Screen.HISTORY) }
+        findViewById<Button>(R.id.btn_utxos).setOnClickListener { show(Screen.UTXOS) }
+        findViewById<Button>(R.id.btn_utxo_clear).setOnClickListener { vm.clearSelection() }
+        findViewById<Button>(R.id.btn_utxo_send).setOnClickListener {
+            if (vm.selected.value.isEmpty()) toast("Marque \"Usar\" em ao menos uma moeda, ou volte e use Enviar para seleção automática.")
+            else show(Screen.SEND)
+        }
+        findViewById<TextView>(R.id.tv_send_sel).setOnClickListener { vm.clearSelection() }
         findViewById<Button>(R.id.btn_forget).setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Desconectar o PokeSigner?")
@@ -150,7 +160,7 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when (screen) {
-                    Screen.RECEIVE, Screen.SEND -> show(Screen.HOME)
+                    Screen.RECEIVE, Screen.SEND, Screen.HISTORY, Screen.UTXOS -> show(Screen.HOME)
                     Screen.SIGN -> if (!vm.sendBusy) {
                         val done = vm.send.value is SendState.Done
                         vm.resetSend(); show(if (done) Screen.HOME else Screen.SEND)
@@ -190,6 +200,11 @@ class MainActivity : AppCompatActivity() {
                 } }
                 launch { vm.signer.collect { renderSigner(it) } }
                 launch { vm.send.collect { renderSend(it) } }
+                launch { vm.history.collect { renderHistory() } }
+                launch { vm.tipHeight.collect { renderHistory(); renderUtxos() } }
+                launch { vm.utxos.collect { renderUtxos() } }
+                launch { vm.frozen.collect { renderUtxos() } }
+                launch { vm.selected.collect { renderUtxos() } }
                 launch { vm.fees.collect { f ->
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_fast).text = "Rápida · ${fmtFee(f.fastest)} sat/vB"
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_half).text = "Média · ${fmtFee(f.halfHour)} sat/vB"
@@ -227,6 +242,7 @@ class MainActivity : AppCompatActivity() {
         if (sweep) warnings += "▶ Vai esvaziar o cofre."
         if (fee > fees.fastest * 2) warnings += "▶ Taxa mais de 2x a Rápida."
         if (net != Network.MAINNET) warnings += "▶ Rede de TESTE, não são bitcoins reais."
+        if (vm.selected.value.isNotEmpty()) warnings += "▶ Usando ${vm.selected.value.size} moeda(s) escolhida(s) por você."
 
         val v = layoutInflater.inflate(R.layout.dialog_review, null)
         v.findViewById<TextView>(R.id.tv_rv_net).text = if (net == Network.MAINNET) "MAINNET" else "TESTNET"
@@ -324,6 +340,91 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun inflateRow(layout: Int, parent: LinearLayout): View =
+        layoutInflater.inflate(layout, parent, false)
+
+    private fun confText(height: Long): String {
+        if (height <= 0) return "pendente (na mempool)"
+        val tip = vm.tipHeight.value
+        val conf = if (tip >= height) tip - height + 1 else 1
+        return "$conf ${if (conf == 1L) "confirmação" else "confirmações"} · bloco $height"
+    }
+
+    private fun short(s: String) = if (s.length > 20) s.take(10) + "…" + s.takeLast(10) else s
+
+    private fun explorerUrl(txid: String): String {
+        val base = if (vm.wallet.value?.network == Network.MAINNET) "https://mempool.space/tx/"
+            else "https://mempool.space/testnet/tx/"
+        return base + txid
+    }
+
+    private fun renderHistory() {
+        val list = findViewById<LinearLayout>(R.id.list_history)
+        val empty = findViewById<TextView>(R.id.tv_history_empty)
+        val txs = vm.history.value
+        list.removeAllViews()
+        empty.visibility = if (txs.isEmpty()) View.VISIBLE else View.GONE
+        val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+        for (t in txs.take(200)) {
+            val row = inflateRow(R.layout.item_tx, list)
+            val amount = row.findViewById<TextView>(R.id.tv_tx_amount)
+            val sign = if (t.netSats >= 0) "+" else "−"
+            amount.text = "$sign${btc(kotlin.math.abs(t.netSats))} ₿"
+            amount.setTextColor(getColor(if (t.netSats >= 0) R.color.signy_green else R.color.signy_red))
+            row.findViewById<TextView>(R.id.tv_tx_status).text =
+                confText(t.height) + (t.feeSats?.let { " · taxa $it sats" } ?: "") + "\nvisto em ${fmt.format(java.util.Date(t.firstSeen))}"
+            row.findViewById<TextView>(R.id.tv_tx_id).text = short(t.txid)
+            row.setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(explorerUrl(t.txid)))) }
+            list.addView(row)
+        }
+    }
+
+    private fun renderUtxos() {
+        val list = findViewById<LinearLayout>(R.id.list_utxos)
+        val summary = findViewById<TextView>(R.id.tv_utxo_summary)
+        val frozenInfo = findViewById<TextView>(R.id.tv_frozen)
+        val sendSel = findViewById<TextView>(R.id.tv_send_sel)
+        val items = vm.utxos.value
+        val frozen = vm.frozen.value
+        val selected = vm.selected.value
+
+        val total = items.sumOf { it.utxo.valueSats }
+        val frozenSum = items.filter { frozen.contains(it.key) }.sumOf { it.utxo.valueSats }
+        val selSum = items.filter { selected.contains(it.key) }.sumOf { it.utxo.valueSats }
+        summary.text = "${items.size} moeda(s) · ${btc(total)} ₿" +
+            (if (frozen.isNotEmpty()) "\ncongeladas: ${items.count { frozen.contains(it.key) }} (${btc(frozenSum)} ₿)" else "") +
+            (if (selected.isNotEmpty()) "\nselecionadas: ${selected.size} (${btc(selSum)} ₿)" else "\nseleção automática")
+        frozenInfo.visibility = if (frozenSum > 0) View.VISIBLE else View.GONE
+        frozenInfo.text = "congelado: ${btc(frozenSum)} ₿ (fora dos envios)"
+        sendSel.visibility = if (selected.isNotEmpty()) View.VISIBLE else View.GONE
+        sendSel.text = "Usando ${selected.size} moeda(s) escolhida(s): ${btc(selSum)} ₿. Toque aqui para voltar à seleção automática."
+
+        list.removeAllViews()
+        for (u in items) {
+            val row = inflateRow(R.layout.item_utxo, list)
+            val isFrozen = frozen.contains(u.key)
+            row.findViewById<TextView>(R.id.tv_u_amount).apply {
+                text = "${btc(u.utxo.valueSats)} ₿"
+                setTextColor(getColor(if (isFrozen) R.color.signy_ink_soft else R.color.signy_green))
+            }
+            row.findViewById<TextView>(R.id.tv_u_info).text =
+                (if (isFrozen) "❄ CONGELADA · " else "") + confText(if (u.utxo.confirmed) (u.utxo.blockHeight ?: 1).toLong() else 0L)
+            row.findViewById<TextView>(R.id.tv_u_addr).text =
+                "${short(u.address)}\n${short(u.utxo.txid)}:${u.utxo.vout}"
+            row.findViewById<android.widget.CheckBox>(R.id.cb_u_use).apply {
+                setOnCheckedChangeListener(null)
+                isChecked = selected.contains(u.key)
+                isEnabled = !isFrozen
+                setOnCheckedChangeListener { _, _ -> vm.toggleSelected(u.key) }
+            }
+            row.findViewById<Button>(R.id.btn_u_freeze).apply {
+                text = if (isFrozen) "Descongelar" else "Congelar"
+                setOnClickListener { vm.toggleFrozen(u.key) }
+            }
+            list.addView(row)
+        }
+    }
+
     private fun say(@DrawableRes pose: Int, text: String) {
         findViewById<ImageView>(R.id.img_mascot).setImageResource(pose)
         findViewById<TextView>(R.id.tv_mascot).text = text
@@ -364,6 +465,8 @@ class MainActivity : AppCompatActivity() {
             Screen.RECEIVE -> { setTitle("RECEBER", "endereço do cofre", true); say(R.drawable.signy_vault, SAY_RECEIVE) }
             Screen.SEND -> { setTitle("ENVIAR", "do cofre", true); say(R.drawable.signy_normal, SAY_SEND) }
             Screen.SIGN -> { setTitle("APROVAR", "no PokeSigner", true); say(R.drawable.signy_review, SAY_REVIEW) }
+            Screen.HISTORY -> { setTitle("HISTÓRICO", "transações do cofre", true); say(R.drawable.signy_normal, "Tudo que entrou e saiu do cofre. ▼") }
+            Screen.UTXOS -> { setTitle("MOEDAS", "gestão de UTXOs", true); say(R.drawable.signy_vault, "Você decide quais moedas eu posso gastar. ▼") }
         }
         findViewById<View>(R.id.tv_fp).visibility = if (target == Screen.HOME) View.VISIBLE else View.GONE
         if (target != Screen.SIGN) clearConnectStatusIfIdle()

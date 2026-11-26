@@ -12,6 +12,9 @@ import app.signy.crypto.Network
 interface ChainDataSource {
     fun getAddressStats(address: String, network: Network): AddressStats
     fun getUtxos(address: String, network: Network): List<RemoteUtxo>
+
+    /** Txids (confirmadas e da mempool) que tocam [address] — base do histórico. */
+    fun getAddressHistory(address: String, network: Network): List<TxRef>
     fun getFeeEstimates(network: Network): FeeEstimates
     fun broadcast(rawHex: String, network: Network): String
 

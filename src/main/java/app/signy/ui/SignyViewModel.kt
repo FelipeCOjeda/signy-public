@@ -19,6 +19,9 @@ import app.signy.network.UtxoValueVerifier
 import app.signy.network.WalletScanner
 import app.signy.network.XpubAddressDeriver
 import app.signy.wallet.SignyStore
+import app.signy.wallet.TxEntry
+import app.signy.wallet.TxHistoryBuilder
+import app.signy.wallet.TxHistoryStore
 import app.signy.wallet.SignyWallet
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -29,6 +32,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 enum class BroadcastMode { Internet, Tor }
+
+/** Um UTXO da carteira, com o endereço que o controla. */
+data class UtxoItem(val chain: Int, val index: Int, val address: String, val utxo: app.signy.network.RemoteUtxo) {
+    val key: String get() = "${utxo.txid}:${utxo.vout}"
+}
 
 data class Balance(val confirmedSats: Long, val pendingSats: Long)
 
@@ -57,6 +65,7 @@ sealed class SendState {
 class SignyViewModel(app: Application) : AndroidViewModel(app) {
 
     private val store = SignyStore(app)
+    private val historyStore = TxHistoryStore(app)
 
     private val _wallet = MutableStateFlow(store.load())
     val wallet: StateFlow<SignyWallet?> = _wallet.asStateFlow()
@@ -79,11 +88,41 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
     private val _send = MutableStateFlow<SendState>(SendState.Idle)
     val send: StateFlow<SendState> = _send.asStateFlow()
 
+    private val _history = MutableStateFlow(historyStore.load())
+    val history: StateFlow<List<TxEntry>> = _history.asStateFlow()
+
+    private val _utxos = MutableStateFlow<List<UtxoItem>>(emptyList())
+    val utxos: StateFlow<List<UtxoItem>> = _utxos.asStateFlow()
+
+    private val _frozen = MutableStateFlow(store.loadFrozen())
+    val frozen: StateFlow<Set<String>> = _frozen.asStateFlow()
+
+    /** UTXOs escolhidos à mão para o próximo envio (vazio = seleção automática). */
+    private val _selected = MutableStateFlow<Set<String>>(emptySet())
+    val selected: StateFlow<Set<String>> = _selected.asStateFlow()
+
+    private val _tipHeight = MutableStateFlow(0L)
+    val tipHeight: StateFlow<Long> = _tipHeight.asStateFlow()
+
     private val _fees = MutableStateFlow(FeeEstimates.FALLBACK)
     val fees: StateFlow<FeeEstimates> = _fees.asStateFlow()
 
     @Volatile private var activeClient: PokeSignerClient? = null
     private var retryMode: BroadcastMode = BroadcastMode.Internet
+
+    fun toggleFrozen(key: String) {
+        val now = if (_frozen.value.contains(key)) _frozen.value - key else _frozen.value + key
+        _frozen.value = now
+        store.saveFrozen(now)
+        _selected.value = _selected.value - now // congelado não pode estar selecionado
+    }
+
+    fun toggleSelected(key: String) {
+        if (_frozen.value.contains(key)) return
+        _selected.value = if (_selected.value.contains(key)) _selected.value - key else _selected.value + key
+    }
+
+    fun clearSelection() { _selected.value = emptySet() }
 
     fun consumeMessage() { _message.value = null }
     fun resetSigner() { _signer.value = SignerState.Idle }
@@ -134,6 +173,11 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
 
     fun forgetWallet() {
         store.clear()
+        historyStore.clear()
+        _history.value = emptyList()
+        _utxos.value = emptyList()
+        _frozen.value = emptySet()
+        _selected.value = emptySet()
         _wallet.value = null
         _balance.value = null
         _receiveAddress.value = null
@@ -162,11 +206,31 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                 )
                 store.save(updated)
                 _wallet.value = updated
+                val items = scan.addressesWithFunds
+                    .flatMap { a -> a.utxos.map { UtxoItem(a.chain, a.index, a.address, it) } }
+                    .sortedByDescending { it.utxo.valueSats }
+                _utxos.value = items
+                val live = items.map { it.key }.toSet()
+                if (!live.containsAll(_selected.value)) _selected.value = _selected.value.intersect(live)
+                if (!live.containsAll(_frozen.value)) {
+                    _frozen.value = _frozen.value.intersect(live); store.saveFrozen(_frozen.value)
+                }
                 _balance.value = Balance(
                     confirmedSats = scan.addressesWithFunds.sumOf { it.stats.confirmedSats },
                     pendingSats = scan.addressesWithFunds.sumOf { it.stats.pendingSats }
                 )
                 _receiveAddress.value = deriveAddress(updated, 0, updated.nextExternalIndex)
+                // Histórico: falha aqui não derruba o refresh (mantém o cache e tenta no próximo).
+                try {
+                    val built = withContext(Dispatchers.IO) {
+                        _tipHeight.value = try { ds.getTipHeight(w.network) } catch (_: Exception) { _tipHeight.value }
+                        TxHistoryBuilder.build(scan, w.network, ds, _history.value)
+                    }
+                    _history.value = built
+                    historyStore.save(built)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) { }
                 _fees.value = withContext(Dispatchers.IO) {
                     try { ds.getFeeEstimates(w.network) } catch (_: Exception) { FeeEstimates.FALLBACK }
                 }
@@ -210,8 +274,10 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                         xpub = w.xpub, network = w.network, spendType = w.spendType, dataSource = ds
                     )
                     if (scan.totalSats == 0L) error("Saldo zero — nada para enviar.")
-                    val candidates = SpendResolver.candidatesFrom(scan.addressesWithFunds, emptySet())
-                    val chosen = SpendResolver.chooseUtxos(candidates, amountSats, sweep, null, feeRateSatPerVbyte, w.spendType)
+                    val candidates = SpendResolver.candidatesFrom(scan.addressesWithFunds, _frozen.value)
+                    if (candidates.isEmpty()) error("Todos os UTXOs estão congelados — descongele algum em UTXOs.")
+                    val manual = _selected.value.takeIf { it.isNotEmpty() }
+                    val chosen = SpendResolver.chooseUtxos(candidates, amountSats, sweep, manual, feeRateSatPerVbyte, w.spendType)
                     // Confere cada valor contra a tx de origem antes de assinar (anti taxa inflada).
                     chosen.forEach { UtxoValueVerifier.verify(ds, w.network, it.utxo) }
                     val resolved = SpendResolver.resolve(chosen, destination, w.network, amountSats, sweep, feeRateSatPerVbyte, w.spendType)
@@ -296,6 +362,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         _send.value = SendState.Done(txid)
+        _selected.value = emptySet()
         refresh()
     }
 

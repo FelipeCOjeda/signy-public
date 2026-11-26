@@ -145,6 +145,15 @@ class ElectrumClient(
         )
     }
 
+    override fun getAddressHistory(address: String, network: Network): List<TxRef> {
+        val history = call("blockchain.scripthash.get_history", JSONArray(listOf(scripthashOf(address, network))))
+            .getJSONArray("result")
+        return (0 until history.length()).map { i ->
+            val o = history.getJSONObject(i)
+            TxRef(o.getString("tx_hash"), o.getLong("height"))
+        }
+    }
+
     override fun getUtxos(address: String, network: Network): List<RemoteUtxo> {
         val scripthash = scripthashOf(address, network)
         val result = call("blockchain.scripthash.listunspent", JSONArray(listOf(scripthash)))
