@@ -12,4 +12,6 @@ Carteira Bitcoin Android, **watch-only**, compatível com o [PokeSigner](https:/
 - Lightning via Spark.
 - Identidade visual (Press Start 2P / Inter) e telas conforme o layout.
 
+Segurança e modelo de ameaças: veja [SECURITY.md](SECURITY.md).
+
 Licença: a definir.
