@@ -25,6 +25,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.signy.R
 import app.signy.ble.PokeSignerUi
+import app.signy.crypto.ExternalPsbt
 import app.signy.crypto.Network
 import app.signy.crypto.SpendType
 import app.signy.network.FeeEstimates
@@ -37,6 +38,7 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private companion object {
+        private const val MAX_PSBT_BYTES = 1_000_000
         const val HINT_CONNECT = "Conecte o seu PokeSigner por Bluetooth. A chave privada nunca sai da placa: o Signy só lê a chave pública."
         const val SAY_WELCOME = "Oi! A chave fica no PokeSigner e ele só assina com o seu OK. ▼"
         const val SAY_PAIRING = "Prazer! Só leio a chave pública do PokeSigner. ▼"
@@ -97,6 +99,19 @@ class MainActivity : AppCompatActivity() {
             else show(Screen.SEND)
         }
         findViewById<TextView>(R.id.tv_send_sel).setOnClickListener { vm.clearSelection() }
+        val pasteExternal = View.OnClickListener { pasteExternalPsbt() }
+        findViewById<Button>(R.id.btn_ext_psbt).setOnClickListener(pasteExternal)
+        findViewById<Button>(R.id.btn_ext_psbt_connect).setOnClickListener(pasteExternal)
+        findViewById<Button>(R.id.btn_ext_share).setOnClickListener { shareSignedPsbt() }
+        findViewById<Button>(R.id.btn_ext_copy).setOnClickListener {
+            val st = vm.send.value as? SendState.ExtSigned ?: return@setOnClickListener
+            (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(
+                ClipData.newPlainText("PSBT assinada", android.util.Base64.encodeToString(st.signedPsbt, android.util.Base64.NO_WRAP))
+            )
+            toast("PSBT assinada copiada (base64).")
+        }
+        findViewById<Button>(R.id.btn_ext_broadcast).setOnClickListener { confirmBroadcastExternal() }
+        findViewById<Button>(R.id.btn_ext_back).setOnClickListener { leaveExternal() }
         findViewById<Button>(R.id.btn_forget).setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("Desconectar o PokeSigner?")
@@ -136,8 +151,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         findViewById<Button>(R.id.btn_sign_back).setOnClickListener {
-            vm.resetSend()
-            show(Screen.SEND)
+            if (vm.externalFlow) leaveExternal() else { vm.resetSend(); show(Screen.SEND) }
         }
         findViewById<Button>(R.id.btn_retry).setOnClickListener { vm.retryBroadcast() }
         findViewById<Button>(R.id.btn_done_back).setOnClickListener {
@@ -163,13 +177,18 @@ class MainActivity : AppCompatActivity() {
                 when (screen) {
                     Screen.RECEIVE, Screen.SEND, Screen.HISTORY, Screen.UTXOS -> show(Screen.HOME)
                     Screen.SIGN -> if (!vm.sendBusy) {
-                        val done = vm.send.value is SendState.Done
-                        vm.resetSend(); show(if (done) Screen.HOME else Screen.SEND)
+                        if (vm.externalFlow) leaveExternal()
+                        else {
+                            val done = vm.send.value is SendState.Done
+                            vm.resetSend(); show(if (done) Screen.HOME else Screen.SEND)
+                        }
                     }
                     else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
                 }
             }
         })
+
+        if (savedInstanceState == null) handleIncoming(intent)
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -298,6 +317,8 @@ class MainActivity : AppCompatActivity() {
         val retry = findViewById<Button>(R.id.btn_retry)
         val flow = findViewById<View>(R.id.card_sign_flow)
         val done = findViewById<View>(R.id.card_done)
+        val extDone = findViewById<View>(R.id.card_ext_done)
+        extDone.visibility = View.GONE
         val ink = getColor(R.color.signy_ink)
         val red = getColor(R.color.signy_red)
 
@@ -330,16 +351,179 @@ class MainActivity : AppCompatActivity() {
                 setTitle("ASSINADO!", "transação enviada", backArrow = false)
                 say(R.drawable.signy_happy, SAY_DONE)
             }
+            is SendState.ExtSigned -> {
+                flow.visibility = View.GONE
+                extDone.visibility = View.VISIBLE
+                renderExtSigned(s)
+                setTitle("ASSINADA!", "PSBT externa", backArrow = false)
+                say(R.drawable.signy_happy, SAY_DONE)
+            }
             is SendState.Failed -> {
                 status.setTextColor(red)
                 status.text = if (s.retryHex != null)
                     "A transação foi assinada e verificada, mas NÃO foi transmitida: ${s.message}"
                 else s.message
+                // PSBT externa: um novo envio exige reabrir a PSBT, então "Voltar" sai do fluxo
                 back.visibility = View.VISIBLE
                 retry.visibility = if (s.retryHex != null) View.VISIBLE else View.GONE
                 say(R.drawable.signy_error, SAY_ERROR)
             }
         }
+    }
+
+    // ── PSBT externa (BlueWallet → Signy → PokeSigner) ──
+
+    private fun leaveExternal() {
+        vm.resetSend()
+        show(if (vm.wallet.value == null) Screen.CONNECT else Screen.HOME)
+    }
+
+    /** Intent de compartilhar / abrir arquivo .psbt. */
+    private fun handleIncoming(intent: Intent?) {
+        intent ?: return
+        val uri: Uri? = when (intent.action) {
+            Intent.ACTION_VIEW -> intent.data
+            Intent.ACTION_SEND ->
+                if (android.os.Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            else -> return
+        }
+        val text = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        setIntent(Intent()) // não reprocessa em rotação
+        try {
+            when {
+                uri != null -> {
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readNBytesLimited(MAX_PSBT_BYTES) }
+                        ?: error("Não consegui abrir o arquivo.")
+                    reviewExternal(ExternalPsbt.normalize(bytes), baseNameOf(uri))
+                }
+                !text.isNullOrBlank() -> reviewExternal(ExternalPsbt.normalize(text), "signy")
+                else -> Unit
+            }
+        } catch (e: Exception) {
+            setMessage(e.message ?: "Não consegui ler a PSBT.", error = true)
+        }
+    }
+
+    private fun pasteExternalPsbt() {
+        val clip = (getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+        val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
+        if (text.isNullOrBlank()) {
+            toast("Copie a PSBT (base64 ou hex) na outra carteira e toque de novo. Ou use Compartilhar → Signy.")
+            return
+        }
+        try {
+            reviewExternal(ExternalPsbt.normalize(text), "signy")
+        } catch (e: Exception) {
+            setMessage(e.message ?: "Não consegui ler a PSBT.", error = true)
+        }
+    }
+
+    private fun baseNameOf(uri: Uri): String {
+        var name: String? = null
+        try {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                if (it.moveToFirst()) name = it.getString(0)
+            }
+        } catch (_: Exception) { }
+        val n = (name ?: uri.lastPathSegment ?: "signy").substringAfterLast('/')
+            .removeSuffix(".psbt").removeSuffix("-signed")
+        val clean = n.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(40)
+        return clean.ifEmpty { "signy" }
+    }
+
+    private fun reviewExternal(psbt: ByteArray, baseName: String) {
+        if (vm.sendBusy) { toast("Já existe uma assinatura em andamento."); return }
+        val sum = ExternalPsbt.summarize(psbt, vm.wallet.value?.network)
+        val net = sum.network
+        val unit = if (net == null || net == Network.MAINNET) "" else "TESTNET · "
+        val sb = StringBuilder()
+        sb.append("$unit${sum.inputCount} ${if (sum.inputCount == 1) "entrada" else "entradas"} · ${sum.outputs.size} saídas\n\n")
+        sum.outputs.forEach {
+            sb.append(if (it.isChange) "TROCO (seu): " else "ENVIA: ").append(btc(it.sats)).append(" ₿\n")
+                .append(short(it.address)).append("\n\n")
+        }
+        val fee = sum.feeSats
+        if (fee != null) {
+            sb.append("TAXA: $fee sats (≈ ${fmtFee(fee.toDouble() / sum.vbytes)} sat/vB)\n")
+        } else sb.append("TAXA: não dá pra calcular (a PSBT não traz o valor das entradas).\n")
+        if (sum.zeroFingerprint) {
+            sb.append("\nATENÇÃO: as derivações estão sem fingerprint (00000000) ou ausentes. O PokeSigner vai recusar. " +
+                "Importe a carteira externa pelo QR do menu XPUB do PokeSigner e gere a PSBT de novo.\n")
+        }
+        if (sum.signedInputs > 0) sb.append("\nJá há ${sum.signedInputs} entrada(s) assinada(s) nesta PSBT.\n")
+        sb.append("\nA placa mostra tudo de novo e só assina com o seu OK.")
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Assinar PSBT externa?")
+            .setMessage(sb.toString())
+            .setPositiveButton("Enviar ao PokeSigner") { _, _ ->
+                PokeSignerUi.ensureReady(this) { vm.signExternal(psbt, sum, baseName) }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun renderExtSigned(s: SendState.ExtSigned) {
+        val sum = vm.extSummary
+        val info = StringBuilder("txid\n${s.unsignedTxid}")
+        if (sum != null) {
+            sum.outputs.filter { !it.isChange }.forEach { info.append("\n\n${btc(it.sats)} ₿ →\n${short(it.address)}") }
+            sum.feeSats?.let { info.append("\n\nTaxa: $it sats") }
+        }
+        findViewById<TextView>(R.id.tv_ext_info).text = info.toString()
+        findViewById<TextView>(R.id.tv_ext_note).apply {
+            text = s.note.orEmpty(); visibility = if (s.note != null) View.VISIBLE else View.GONE
+        }
+        findViewById<View>(R.id.btn_ext_broadcast).visibility = if (s.rawHex != null) View.VISIBLE else View.GONE
+    }
+
+    private fun shareSignedPsbt() {
+        val st = vm.send.value as? SendState.ExtSigned ?: return
+        try {
+            val dir = java.io.File(cacheDir, "psbt").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+            val file = java.io.File(dir, "${vm.extBaseName}-signed.psbt").apply { writeBytes(st.signedPsbt) }
+            val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", file)
+            startActivity(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "application/octet-stream"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }, "Compartilhar PSBT assinada"
+            ))
+        } catch (e: Exception) {
+            setMessage("Não consegui compartilhar: ${e.message}", error = true)
+        }
+    }
+
+    private fun confirmBroadcastExternal() {
+        val st = vm.send.value as? SendState.ExtSigned ?: return
+        val sum = vm.extSummary
+        val dests = sum?.outputs?.filter { !it.isChange }?.joinToString("\n\n") {
+            "${btc(it.sats)} ₿ →\n${short(it.address)}"
+        } ?: st.unsignedTxid
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Transmitir agora?")
+            .setMessage("$dests\n\nO txid da tx assinada bate com o da PSBT recebida. Depois de transmitida, não dá pra desfazer.")
+            .setPositiveButton("Transmitir") { _, _ -> vm.broadcastExternal(BroadcastMode.Internet) }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun java.io.InputStream.readNBytesLimited(max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(8192)
+        while (true) {
+            val n = read(buf)
+            if (n < 0) break
+            out.write(buf, 0, n)
+            require(out.size() <= max) { "Arquivo grande demais para ser uma PSBT." }
+        }
+        return out.toByteArray()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncoming(intent)
     }
 
     private fun inflateRow(layout: Int, parent: LinearLayout): View =

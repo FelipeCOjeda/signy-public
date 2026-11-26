@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.signy.ble.NodePrefs
 import app.signy.ble.PokeSignerClient
 import app.signy.ble.TorPrefs
+import app.signy.crypto.ExternalPsbt
 import app.signy.crypto.Network
 import app.signy.crypto.PokeSignerPsbt
 import app.signy.crypto.PsbtAssembler
@@ -60,6 +61,14 @@ sealed class SendState {
     object Broadcasting : SendState()
     data class Done(val txid: String) : SendState()
     data class Failed(val message: String, val retryHex: String? = null) : SendState()
+    /** PSBT externa assinada: [rawHex] é null se não deu pra finalizar (o PSBT assinado ainda vale). */
+    class ExtSigned(
+        val signedPsbt: ByteArray,
+        val unsignedTxid: String,
+        val rawHex: String?,
+        val network: Network,
+        val note: String?
+    ) : SendState()
 }
 
 class SignyViewModel(app: Application) : AndroidViewModel(app) {
@@ -112,6 +121,16 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
 
     @Volatile private var activeClient: PokeSignerClient? = null
     private var retryMode: BroadcastMode = BroadcastMode.Internet
+    /** Rede da PSBT externa em retransmissão (null = a da carteira). */
+    private var retryNetwork: Network? = null
+
+    /** Fluxo de PSBT externa em andamento (muda pra onde os botões "voltar" levam). */
+    var externalFlow: Boolean = false
+        private set
+    var extSummary: ExternalPsbt.Summary? = null
+        private set
+    var extBaseName: String = "signy"
+        private set
 
     /** Busca as taxas do momento em servidores Electrum (ver [ElectrumFees]). */
     private suspend fun fetchFees(ds: app.signy.network.ChainDataSource, network: Network) {
@@ -145,7 +164,12 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
 
     fun consumeMessage() { _message.value = null }
     fun resetSigner() { _signer.value = SignerState.Idle }
-    fun resetSend() { if (_send.value is SendState.Done || _send.value is SendState.Failed) _send.value = SendState.Idle }
+    fun resetSend() {
+        if (_send.value is SendState.Done || _send.value is SendState.Failed || _send.value is SendState.ExtSigned) {
+            _send.value = SendState.Idle
+            externalFlow = false
+        }
+    }
     val sendBusy: Boolean get() = _send.value.let { it is SendState.Building || it is SendState.Signing || it is SendState.Broadcasting }
 
     // ── Conectar (ler a xpub do PokeSigner) ──────────────────────────
@@ -277,6 +301,8 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val w = _wallet.value ?: return
         if (sendBusy) return
+        retryNetwork = null
+        externalFlow = false
         _send.value = SendState.Building("Montando a transação…")
         viewModelScope.launch {
             val client = PokeSignerClient(getApplication())
@@ -308,20 +334,9 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                 }
 
                 val rawHex = withContext(Dispatchers.IO) {
-                    _send.value = SendState.Signing("Procurando o PokeSigner…", interactive = false)
-                    val device = client.findDevice()
-                    _send.value = SendState.Signing("Conectando… se pedir, digite o código de 6 dígitos da tela da placa", interactive = false)
-                    client.connect(device)
-                    _send.value = SendState.Signing(
-                        "Revise na placa. Na última tela ela mostra um código de 6 dígitos: digite-o aqui " +
-                            "(ou segure BOOT por 2 s na placa) para aprovar.",
-                        interactive = true
+                    PokeSignerPsbt.finalizeSigned(
+                        signOnBoard(client, java.util.Base64.getDecoder().decode(built.psbtBase64))
                     )
-                    activeClient = client
-                    val signed = client.signPsbt(java.util.Base64.getDecoder().decode(built.psbtBase64)) { status ->
-                        _send.value = SendState.Signing(status, interactive = true)
-                    }
-                    PokeSignerPsbt.finalizeSigned(signed)
                 }
 
                 // Só transmite se a tx assinada for exatamente a que foi montada.
@@ -346,14 +361,88 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Procura, conecta e manda a PSBT pra placa; devolve a PSBT assinada. */
+    private suspend fun signOnBoard(client: PokeSignerClient, psbt: ByteArray): ByteArray {
+        _send.value = SendState.Signing("Procurando o PokeSigner…", interactive = false)
+        val device = client.findDevice()
+        _send.value = SendState.Signing("Conectando… se pedir, digite o código de 6 dígitos da tela da placa", interactive = false)
+        client.connect(device)
+        _send.value = SendState.Signing(
+            "Revise na placa. Na última tela ela mostra um código de 6 dígitos: digite-o aqui " +
+                "(ou segure BOOT por 2 s na placa) para aprovar.",
+            interactive = true
+        )
+        activeClient = client
+        return client.signPsbt(psbt) { status -> _send.value = SendState.Signing(status, interactive = true) }
+    }
+
+    /**
+     * Assina uma PSBT montada por outra carteira (BlueWallet, Sparrow…).
+     * Não precisa de carteira carregada: a PSBT é da carteira externa.
+     * [psbt] já deve estar normalizada (começa com psbt\xff).
+     */
+    fun signExternal(psbt: ByteArray, summary: ExternalPsbt.Summary, baseName: String) {
+        if (sendBusy) return
+        externalFlow = true
+        extSummary = summary
+        extBaseName = baseName
+        retryNetwork = null
+        val network = summary.network ?: _wallet.value?.network ?: Network.MAINNET
+        _send.value = SendState.Signing("Procurando o PokeSigner…", interactive = false)
+        viewModelScope.launch {
+            val client = PokeSignerClient(getApplication())
+            try {
+                val signed = withContext(Dispatchers.IO) { signOnBoard(client, psbt) }
+                activeClient = null
+                client.close()
+                // Finalizar é opcional: se falhar, a PSBT assinada continua sendo entregue.
+                var rawHex: String? = null
+                var note: String? = null
+                try {
+                    val hex = withContext(Dispatchers.IO) { PokeSignerPsbt.finalizeSigned(signed) }
+                    val actual = parseSignedTxidHex(hex)
+                    if (actual == summary.txid) rawHex = hex
+                    else note = "A tx finalizada não bate com a PSBT recebida — não será transmitida pelo Signy."
+                } catch (e: Exception) {
+                    note = "Não consegui finalizar aqui (${e.message}). Compartilhe a PSBT assinada e finalize na outra carteira."
+                }
+                _send.value = SendState.ExtSigned(signed, summary.txid, rawHex, network, note)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _send.value = SendState.Failed(errorText(e))
+            } finally {
+                activeClient = null
+                client.close()
+            }
+        }
+    }
+
+    /** Transmite a tx finalizada de uma PSBT externa (txid já conferido em [signExternal]). */
+    fun broadcastExternal(mode: BroadcastMode) {
+        val s = _send.value as? SendState.ExtSigned ?: return
+        val hex = s.rawHex ?: return
+        viewModelScope.launch {
+            try {
+                retryMode = mode
+                retryNetwork = s.network
+                broadcast(hex, s.network, mode)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _send.value = SendState.Failed(errorText(e), retryHex = hex)
+            }
+        }
+    }
+
     /** Retransmite uma tx já assinada e verificada (quando só o broadcast falhou). */
     fun retryBroadcast() {
         val failed = _send.value as? SendState.Failed ?: return
         val hex = failed.retryHex ?: return
-        val w = _wallet.value ?: return
+        val net = retryNetwork ?: _wallet.value?.network ?: return
         viewModelScope.launch {
             try {
-                broadcast(hex, w.network, retryMode)
+                broadcast(hex, net, retryMode)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

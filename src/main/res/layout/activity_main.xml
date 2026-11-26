@@ -198,6 +198,21 @@
                         android:layout_height="52dp"
                         android:layout_marginTop="14dp"
                         android:text="Conectar PokeSigner" />
+                    <TextView
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:text="Já tem uma carteira externa (BlueWallet, Sparrow)? Assine a PSBT dela sem conectar nada:" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_psbt_connect"
+                        style="@style/Signy.Button.Yellow"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Assinar PSBT externa" />
+
                 </LinearLayout>
             </LinearLayout>
 
@@ -319,6 +334,13 @@
                         android:layout_height="44dp"
                         android:layout_marginTop="8dp"
                         android:text="Atualizar saldo" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_psbt"
+                        style="@style/Signy.Button.Yellow"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Assinar PSBT externa" />
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
@@ -769,6 +791,71 @@
                             android:paddingEnd="4dp"
                             android:text="Início" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- PSBT externa assinada -->
+                <LinearLayout
+                    android:id="@+id/card_ext_done"
+                    style="@style/Card"
+                    android:gravity="center_horizontal"
+                    android:visibility="gone">
+                    <ImageView
+                        android:layout_width="120dp"
+                        android:layout_height="120dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/signy_signed" />
+                    <TextView
+                        style="@style/Px"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center"
+                        android:lineSpacingMultiplier="1.6"
+                        android:text="PSBT\nassinada!"
+                        android:textSize="16sp" />
+                    <TextView
+                        android:id="@+id/tv_ext_info"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_dashed"
+                        android:padding="10dp"
+                        android:textSize="12sp" />
+                    <TextView
+                        android:id="@+id/tv_ext_note"
+                        style="@style/Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:textColor="@color/signy_red"
+                        android:visibility="gone" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_share"
+                        style="@style/Signy.Button.Mint"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="14dp"
+                        android:text="Compartilhar arquivo .psbt" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_copy"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Copiar em base64" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_broadcast"
+                        style="@style/Signy.Button.Green"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Finalizar e transmitir" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_ext_back"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="8dp"
+                        android:text="Concluir" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
