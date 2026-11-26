@@ -9,15 +9,46 @@
         <item name="android:textColor">@color/signy_ink</item>
         <item name="android:fontFamily">@font/inter</item>
         <item name="fontFamily">@font/inter</item>
-        <item name="android:statusBarColor">@color/signy_bg</item>
-        <item name="android:navigationBarColor">@color/signy_bg</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@color/signy_shell</item>
+        <item name="android:navigationBarColor">@color/signy_shell</item>
+        <item name="android:windowLightStatusBar">false</item>
         <item name="alertDialogTheme">@style/Signy.Dialog</item>
         <item name="materialButtonStyle">@style/Signy.Button</item>
         <item name="chipStyle">@style/Signy.Chip</item>
         <item name="radioButtonStyle">@style/Signy.Radio</item>
         <item name="checkboxStyle">@style/Signy.Check</item>
         <item name="editTextStyle">@style/Widget.MaterialComponents.TextInputEditText.OutlinedBox</item>
+    </style>
+
+    <!-- Console: teclas -->
+    <style name="Key">
+        <item name="android:layout_width">34dp</item>
+        <item name="android:layout_height">34dp</item>
+        <item name="android:background">@drawable/bg_key</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/signy_key_light</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="AB" parent="Px">
+        <item name="android:layout_width">50dp</item>
+        <item name="android:layout_height">50dp</item>
+        <item name="android:background">@drawable/bg_btn_ab</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textColor">@color/signy_key_light</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingBottom">3dp</item>
+    </style>
+    <style name="Pill" parent="Px">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_pill_key</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">5dp</item>
+        <item name="android:paddingBottom">5dp</item>
+        <item name="android:textColor">@color/signy_key</item>
+        <item name="android:textSize">6sp</item>
     </style>
 
     <!-- Diálogos do sistema no mesmo verde -->
