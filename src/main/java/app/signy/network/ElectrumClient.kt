@@ -185,6 +185,23 @@ class ElectrumClient(
             close()
         }
 
+    /**
+     * Como [getFeeEstimates], mas SEM inventar valor: se o servidor não consegue estimar algum
+     * alvo (estimatefee = -1, comum em nó recém-sincronizado), lança — quem chama decide o que fazer.
+     * Rápida = 1 bloco, média = 3 blocos, lenta = 6 blocos.
+     */
+    fun getFeeEstimatesStrict(): FeeEstimates {
+        fun satPerVb(target: Int): Double {
+            val btcPerKb = call("blockchain.estimatefee", JSONArray(listOf(target))).getDouble("result")
+            check(btcPerKb > 0) { "Servidor Electrum sem estimativa para $target bloco(s)" }
+            return (btcPerKb * 100_000_000.0) / 1000.0
+        }
+        val fastest = satPerVb(1)
+        val halfHour = satPerVb(3)
+        val hour = satPerVb(6)
+        return FeeEstimates(fastest, halfHour, hour, mapOf(1 to fastest, 3 to halfHour, 6 to hour))
+    }
+
     override fun getFeeEstimates(network: Network): FeeEstimates {
         // blockchain.estimatefee retorna BTC/kB pro alvo de blocos pedido;
         // -1 significa "não deu pra estimar" (node com pouco mempool/recém

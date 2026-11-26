@@ -206,6 +206,7 @@ class MainActivity : AppCompatActivity() {
                 launch { vm.utxos.collect { renderUtxos() } }
                 launch { vm.frozen.collect { renderUtxos() } }
                 launch { vm.selected.collect { renderUtxos() } }
+                launch { vm.feeNote.collect { findViewById<TextView>(R.id.tv_fee_hint).text = it } }
                 launch { vm.fees.collect { f ->
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_fast).text = "Rápida · ${fmtFee(f.fastest)} sat/vB"
                     findViewById<android.widget.RadioButton>(R.id.rb_fee_half).text = "Média · ${fmtFee(f.halfHour)} sat/vB"
@@ -464,7 +465,7 @@ class MainActivity : AppCompatActivity() {
             Screen.CONNECT -> { setTitle("SIGNY", "conectar o PokeSigner", false); say(R.drawable.signy_welcome, SAY_WELCOME) }
             Screen.HOME -> { setTitle("SIGNY", "carteira on-chain", false); say(R.drawable.signy_happy, SAY_HOME) }
             Screen.RECEIVE -> { setTitle("RECEBER", "endereço do cofre", true); say(R.drawable.signy_vault, SAY_RECEIVE) }
-            Screen.SEND -> { setTitle("ENVIAR", "do cofre", true); say(R.drawable.signy_normal, SAY_SEND) }
+            Screen.SEND -> { vm.refreshFees(); setTitle("ENVIAR", "do cofre", true); say(R.drawable.signy_normal, SAY_SEND) }
             Screen.SIGN -> { setTitle("APROVAR", "no PokeSigner", true); say(R.drawable.signy_review, SAY_REVIEW) }
             Screen.HISTORY -> { setTitle("HISTÓRICO", "transações do cofre", true); say(R.drawable.signy_normal, "Tudo que entrou e saiu do cofre. ▼") }
             Screen.UTXOS -> { setTitle("MOEDAS", "gestão de UTXOs", true); say(R.drawable.signy_vault, "Você decide quais moedas eu posso gastar. ▼") }

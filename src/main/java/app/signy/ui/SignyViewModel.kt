@@ -104,11 +104,30 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
     private val _tipHeight = MutableStateFlow(0L)
     val tipHeight: StateFlow<Long> = _tipHeight.asStateFlow()
 
+    private val _feeNote = MutableStateFlow("")
+    val feeNote: StateFlow<String> = _feeNote.asStateFlow()
+
     private val _fees = MutableStateFlow(FeeEstimates.FALLBACK)
     val fees: StateFlow<FeeEstimates> = _fees.asStateFlow()
 
     @Volatile private var activeClient: PokeSignerClient? = null
     private var retryMode: BroadcastMode = BroadcastMode.Internet
+
+    /** Busca as taxas do momento em servidores Electrum (ver [ElectrumFees]). */
+    private suspend fun fetchFees(ds: app.signy.network.ChainDataSource, network: Network) {
+        val r = withContext(Dispatchers.IO) { app.signy.network.ElectrumFees.fetch(ds, network) }
+        _fees.value = r.estimates
+        _feeNote.value = r.note
+    }
+
+    /** Atualiza só as taxas (chamado ao abrir a tela Enviar), sem refazer o scan da carteira. */
+    fun refreshFees() {
+        val w = _wallet.value ?: return
+        viewModelScope.launch {
+            try { fetchFees(NodePrefs.dataSource(getApplication()), w.network) }
+            catch (e: CancellationException) { throw e } catch (_: Exception) { }
+        }
+    }
 
     fun toggleFrozen(key: String) {
         val now = if (_frozen.value.contains(key)) _frozen.value - key else _frozen.value + key
@@ -231,9 +250,7 @@ class SignyViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) { }
-                _fees.value = withContext(Dispatchers.IO) {
-                    (try { ds.getFeeEstimates(w.network) } catch (_: Exception) { FeeEstimates.FALLBACK }).withMinimum()
-                }
+                fetchFees(ds, w.network)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
