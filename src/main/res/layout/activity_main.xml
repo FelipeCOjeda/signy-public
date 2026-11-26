@@ -277,7 +277,7 @@
                         style="@style/Body"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:textColor="#3050C0"
+                        android:textColor="@color/signy_ink_soft"
                         android:visibility="gone" />
                     <TextView
                         style="@style/Body"

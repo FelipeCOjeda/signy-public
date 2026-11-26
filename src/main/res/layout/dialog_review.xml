@@ -23,7 +23,7 @@
             style="@style/Px"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#3050C0"
+            android:textColor="@color/signy_ink_soft"
             android:textSize="11sp" />
     </LinearLayout>
 

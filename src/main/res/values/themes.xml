@@ -12,11 +12,22 @@
         <item name="android:statusBarColor">@color/signy_bg</item>
         <item name="android:navigationBarColor">@color/signy_bg</item>
         <item name="android:windowLightStatusBar">true</item>
+        <item name="alertDialogTheme">@style/Signy.Dialog</item>
         <item name="materialButtonStyle">@style/Signy.Button</item>
         <item name="chipStyle">@style/Signy.Chip</item>
         <item name="radioButtonStyle">@style/Signy.Radio</item>
         <item name="checkboxStyle">@style/Signy.Check</item>
         <item name="editTextStyle">@style/Widget.MaterialComponents.TextInputEditText.OutlinedBox</item>
+    </style>
+
+    <!-- Diálogos do sistema no mesmo verde -->
+    <style name="Signy.Dialog" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <item name="android:colorBackground">@color/signy_card</item>
+        <item name="colorPrimary">@color/signy_ink</item>
+        <item name="colorAccent">@color/signy_ink</item>
+        <item name="android:textColorPrimary">@color/signy_ink</item>
+        <item name="android:textColorSecondary">@color/signy_ink_soft</item>
+        <item name="android:fontFamily">@font/inter</item>
     </style>
 
     <!-- Texto: títulos em Press Start 2P, corpo em Inter -->
@@ -83,11 +94,11 @@
     </style>
     <style name="Signy.Button.Red">
         <item name="backgroundTint">@color/signy_red</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">@color/signy_card</item>
     </style>
     <style name="Signy.Button.Green">
         <item name="backgroundTint">@color/signy_green</item>
-        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textColor">@color/signy_card</item>
     </style>
     <style name="Signy.Button.Text" parent="Widget.MaterialComponents.Button.TextButton">
         <item name="cornerRadius">0dp</item>
@@ -131,6 +142,6 @@
         <item name="boxStrokeWidthFocused">3dp</item>
         <item name="hintTextColor">@color/signy_violet</item>
         <item name="android:textColorHint">@color/signy_ink_soft</item>
-        <item name="boxBackgroundColor">#FFFFFF</item>
+        <item name="boxBackgroundColor">@color/signy_card</item>
     </style>
 </resources>
