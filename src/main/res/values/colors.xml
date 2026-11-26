@@ -1,13 +1,12 @@
 <resources>
-    <!-- Game Boy clássico (DMG): 4 tons de verde -->
-    <color name="signy_bg">#8BAC0F</color>
-    <color name="signy_card">#9BBC0F</color>
-    <color name="signy_ink">#0F380F</color>
-    <color name="signy_ink_soft">#306230</color>
-    <color name="signy_violet">#306230</color>
-    <color name="signy_mint">#8BAC0F</color>
-    <color name="signy_yellow">#8BAC0F</color>
-    <color name="signy_red">#0F380F</color>
-    <color name="signy_green">#306230</color>
-    <color name="signy_grey">#8BAC0F</color>
+    <color name="signy_bg">#C8C0F0</color>
+    <color name="signy_card">#F8F8F8</color>
+    <color name="signy_ink">#202040</color>
+    <color name="signy_ink_soft">#4A4470</color>
+    <color name="signy_violet">#7060C0</color>
+    <color name="signy_mint">#8BD3C7</color>
+    <color name="signy_yellow">#F8C800</color>
+    <color name="signy_red">#D84030</color>
+    <color name="signy_green">#30A040</color>
+    <color name="signy_grey">#C8C8D0</color>
 </resources>
