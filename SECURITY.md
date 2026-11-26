@@ -24,7 +24,7 @@ PokeSigner (ESP32); o celular nunca a vê. Este documento diz o que isso protege
 | Servidor de saldo/explorer malicioso | Pode mentir sobre saldo e UTXOs. Valores de UTXO são verificados contra a tx de origem antes de assinar; a placa também confere o que assina. Não pode roubar fundos. |
 | Privacidade de rede | O servidor consultado vê seus endereços e seu IP. Tor está disponível para transmitir (Orbot necessário); consultas de saldo usam o servidor configurado. |
 | Taxas de rede | As taxas (rápida/média/lenta) vêm de servidores Electrum — o seu nó, se configurado, ou a mediana de até 3 servidores públicos. Esses servidores só veem a consulta de taxa, não seus endereços. Um servidor mentiroso poderia sugerir taxa alta; a revisão mostra a taxa em sat/vB antes de assinar e a placa mostra a taxa total. |
-| Captura de tela | `FLAG_SECURE` ativo: sem screenshots e sem miniatura em "recentes". |
+| Captura de tela | `FLAG_SECURE` ativo em builds release: sem screenshots e sem miniatura em "recentes". Builds debug (APK de teste) permitem captura, para revisar o layout. |
 | Área de transferência | "Copiar endereço" e "Copiar txid" usam a área de transferência comum; outros apps podem lê-la. |
 | Perda do PokeSigner | Os fundos dependem da seed da placa. O Signy não tem backup da chave. Guarde a seed do PokeSigner offline. |
 
