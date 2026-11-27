@@ -14,4 +14,4 @@ Carteira Bitcoin Android, **watch-only**, compatível com o [PokeSigner](https:/
 
 Segurança e modelo de ameaças: veja [SECURITY.md](SECURITY.md).
 
-Licença: a definir.
+Licença: [MIT](LICENSE).
