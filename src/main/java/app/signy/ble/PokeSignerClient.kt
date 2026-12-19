@@ -22,8 +22,10 @@ import android.os.Build
 import android.os.ParcelUuid
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -53,6 +55,7 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         const val CMD_CANCEL   = 0x05
         const val CMD_NEXT     = 0x06
         const val CMD_PREV     = 0x07
+        private const val CMD_READ_MODE = 0x08
         const val RSP_INFO     = 0x81
         const val RSP_SIGNED   = 0x82
         const val RSP_PONG     = 0x83
@@ -88,7 +91,7 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
 
     class SignerException(msg: String) : Exception(msg)
 
-    private var gatt: BluetoothGatt? = null
+    @Volatile private var gatt: BluetoothGatt? = null
     private var rxChar: BluetoothGattCharacteristic? = null
     private var txChar: BluetoothGattCharacteristic? = null
     @Volatile private var mtu = 23
@@ -102,6 +105,9 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
     @Volatile private var servicesWait: CompletableDeferred<Unit>? = null
     @Volatile private var writeWait: CompletableDeferred<Int>? = null
     @Volatile private var descriptorWait: CompletableDeferred<Int>? = null
+    @Volatile private var readWait: CompletableDeferred<ByteArray>? = null
+    @Volatile private var ready = false
+    @Volatile private var readMode = false
     @Volatile private var disconnected = false
 
     // ── Scan ──────────────────────────────────────────────────────────
@@ -141,19 +147,30 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
     // ── Conexão ───────────────────────────────────────────────────────
 
     suspend fun connect(device: BluetoothDevice) {
+        try {
+            connectAttempt(device, negotiateMtu = true)
+        } catch (e: SignerException) {
+            if (device.bondState != BluetoothDevice.BOND_BONDED) throw e
+            // Retire the entire GATT session after a timeout. A late callback
+            // must never complete an operation in the next session.
+            closeGatt()
+            delay(750)
+            connectAttempt(device, negotiateMtu = false)
+        }
+    }
+
+    private suspend fun connectAttempt(device: BluetoothDevice, negotiateMtu: Boolean) {
         disconnected = false
+        ready = false
+        readMode = false
+        mtu = 23
+        synchronized(rxBuffer) { rxBuffer.reset() }
+        while (frames.tryReceive().isSuccess) {}
         connectWait = CompletableDeferred()
         gatt = device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw SignerException("Não foi possível conectar ao PokeSigner.")
         awaitGatt(connectWait!!, "conexão com o PokeSigner")
         val g = gatt!!
-
-        mtuWait = CompletableDeferred()
-        if (g.requestMtu(517)) {
-            try { awaitGatt(mtuWait!!, "negociação de MTU") } catch (e: SignerException) {
-                if (disconnected) throw e // falha de MTU sem queda é ignorada
-            }
-        }
 
         servicesWait = CompletableDeferred()
         if (!g.discoverServices()) throw SignerException("Não foi possível listar os serviços do PokeSigner.")
@@ -164,12 +181,27 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         txChar = svc.getCharacteristic(TX)
         if (rxChar == null || txChar == null) throw SignerException("PokeSigner com características GATT ausentes.")
 
-        if (device.bondState != BluetoothDevice.BOND_BONDED) awaitBond(device)
-
-        enableNotifications()
+        awaitBond(device)
+        // Authenticated TX read also establishes link encryption before
+        // attempting CCCD writes on older firmware.
+        val capability = readTx()
+        if (negotiateMtu) {
+            mtuWait = CompletableDeferred()
+            if (g.requestMtu(517)) awaitGatt(mtuWait!!, "negociação de MTU")
+        }
+        if (capability.contentEquals("PSREAD1".toByteArray(Charsets.US_ASCII))) {
+            sendFrame(CMD_READ_MODE, ByteArray(0))
+            readMode = true
+        } else {
+            enableNotifications()
+        }
+        val pong = ping()
+        if (!pong.startsWith("PokeSigner ")) throw SignerException("Resposta de teste inválida do PokeSigner.")
+        ready = true
     }
 
     private suspend fun awaitBond(device: BluetoothDevice) {
+        if (device.bondState == BluetoothDevice.BOND_BONDED) return
         val bonded = CompletableDeferred<Boolean>()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
@@ -186,7 +218,11 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         ctx.registerReceiver(receiver, IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED))
         try {
             // A placa já pede segurança ao conectar: o bond pode estar em andamento.
-            if (device.bondState != BluetoothDevice.BOND_BONDING) device.createBond()
+            if (device.bondState == BluetoothDevice.BOND_BONDED) return
+            if (device.bondState != BluetoothDevice.BOND_BONDING && !device.createBond() &&
+                device.bondState == BluetoothDevice.BOND_NONE) {
+                throw SignerException("Não foi possível iniciar o pareamento.")
+            }
             val ok = try {
                 withTimeout(BOND_TIMEOUT_MS) { bonded.await() }
             } catch (e: TimeoutCancellationException) {
@@ -201,7 +237,9 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
     private suspend fun enableNotifications() {
         val g = gatt!!
         val tx = txChar!!
-        g.setCharacteristicNotification(tx, true)
+        if (!g.setCharacteristicNotification(tx, true)) {
+            throw SignerException("Não foi possível registrar as notificações no Android.")
+        }
         val cccd = tx.getDescriptor(CCCD) ?: throw SignerException("PokeSigner sem descritor de notificação.")
         var status = writeDescriptor(g, cccd)
         if (status == 5 || status == 15) { // INSUFFICIENT_AUTHENTICATION / ENCRYPTION — repete após o bond
@@ -224,6 +262,28 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         return awaitGatt(wait, "ativação de notificações")
     }
 
+    private suspend fun readTx(): ByteArray = writeMutex.withLock {
+        val g = gatt ?: throw SignerException("Conexão com o PokeSigner caiu.")
+        val wait = CompletableDeferred<ByteArray>()
+        readWait = wait
+        try {
+            if (!g.readCharacteristic(txChar!!)) throw SignerException("Não foi possível ler o PokeSigner.")
+            awaitGatt(wait, "leitura da resposta do PokeSigner")
+        } finally {
+            readWait = null
+        }
+    }
+
+    private suspend fun nextFrame(): Pair<Int, ByteArray> {
+        if (!readMode) return frames.receive()
+        while (true) {
+            val queued = frames.tryReceive()
+            if (queued.isSuccess || queued.isClosed) return queued.getOrThrow()
+            val bytes = readTx()
+            if (bytes.isEmpty()) delay(100) else onBytes(bytes)
+        }
+    }
+
     // ── Requisição/resposta ───────────────────────────────────────────
 
     suspend fun request(
@@ -240,7 +300,9 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
                 var result: ByteArray? = null
                 while (result == null) {
                     val (rsp, data) = try {
-                        frames.receive()
+                        nextFrame()
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (e: Exception) {
                         throw if (e is SignerException) e else SignerException("Conexão com o PokeSigner caiu.")
                     }
@@ -315,10 +377,16 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         request(CMD_SIGN, psbt, 200_000, onStatus)
 
     override fun close() {
-        try { gatt?.disconnect() } catch (_: Exception) {}
-        try { gatt?.close() } catch (_: Exception) {}
-        gatt = null
+        closeGatt()
         frames.close()
+    }
+
+    private fun closeGatt() {
+        val old = gatt
+        gatt = null
+        ready = false
+        try { old?.disconnect() } catch (_: Exception) {}
+        try { old?.close() } catch (_: Exception) {}
     }
 
     // ── Utilitários ───────────────────────────────────────────────────
@@ -335,6 +403,7 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         servicesWait?.completeExceptionally(e)
         writeWait?.completeExceptionally(e)
         descriptorWait?.completeExceptionally(e)
+        readWait?.completeExceptionally(e)
     }
 
     /** Acumula bytes recebidos; emite cada quadro [cmd][len LE][payload] completo. */
@@ -361,43 +430,66 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (g !== gatt) return
             if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
                 connectWait?.complete(Unit)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED || status != BluetoothGatt.GATT_SUCCESS) {
                 disconnected = true
                 val e = SignerException("Conexão com o PokeSigner caiu.")
                 failAllPending(e)
-                frames.close(e)
+                if (ready) frames.close(e)
             }
         }
 
         override fun onMtuChanged(g: BluetoothGatt, newMtu: Int, status: Int) {
+            if (g !== gatt) return
             if (status == BluetoothGatt.GATT_SUCCESS) mtu = newMtu
             mtuWait?.complete(Unit)
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (g !== gatt) return
             if (status == BluetoothGatt.GATT_SUCCESS) servicesWait?.complete(Unit)
             else servicesWait?.completeExceptionally(SignerException("Falha ao listar serviços (GATT $status)."))
         }
 
         override fun onCharacteristicWrite(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (g !== gatt || ch.uuid != RX) return
             writeWait?.complete(status)
         }
 
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
+            if (g !== gatt || d.uuid != CCCD) return
             descriptorWait?.complete(status)
+        }
+
+        private fun completeRead(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            if (g !== gatt || ch.uuid != TX) return
+            if (status == BluetoothGatt.GATT_SUCCESS) readWait?.complete(value)
+            else readWait?.completeExceptionally(SignerException("Falha ao ler o PokeSigner (GATT $status)."))
+        }
+
+        override fun onCharacteristicRead(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            completeRead(g, ch, value, status)
+        }
+
+        @Deprecated("Deprecated in API 33")
+        override fun onCharacteristicRead(g: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT < 33) {
+                @Suppress("DEPRECATION")
+                completeRead(g, ch, ch.value ?: ByteArray(0), status)
+            }
         }
 
         // API 33+
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
-            if (ch.uuid == TX) onBytes(value)
+            if (g === gatt && ch.uuid == TX && !readMode) onBytes(value)
         }
 
         // API < 33 (a partir da 33 o framework chama só a versão com value)
         @Deprecated("Deprecated in API 33")
         override fun onCharacteristicChanged(g: BluetoothGatt, ch: BluetoothGattCharacteristic) {
-            if (Build.VERSION.SDK_INT < 33 && ch.uuid == TX) {
+            if (g === gatt && Build.VERSION.SDK_INT < 33 && ch.uuid == TX && !readMode) {
                 @Suppress("DEPRECATION") onBytes(ch.value ?: return)
             }
         }
