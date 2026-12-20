@@ -96,7 +96,7 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
     private var txChar: BluetoothGattCharacteristic? = null
     @Volatile private var mtu = 23
 
-    private val frames = Channel<Pair<Int, ByteArray>>(Channel.UNLIMITED)
+    @Volatile private var frames = Channel<Pair<Int, ByteArray>>(Channel.UNLIMITED)
     private val rxBuffer = java.io.ByteArrayOutputStream()
 
     // Um slot por tipo de operação GATT — o Android só permite uma por vez.
@@ -165,7 +165,8 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         readMode = false
         mtu = 23
         synchronized(rxBuffer) { rxBuffer.reset() }
-        while (frames.tryReceive().isSuccess) {}
+        frames.close()
+        frames = Channel<Pair<Int, ByteArray>>(Channel.UNLIMITED)
         connectWait = CompletableDeferred()
         gatt = device.connectGatt(ctx, false, callback, BluetoothDevice.TRANSPORT_LE)
             ?: throw SignerException("Não foi possível conectar ao PokeSigner.")
@@ -184,7 +185,14 @@ class PokeSignerClient(private val ctx: Context) : Closeable {
         awaitBond(device)
         // Authenticated TX read also establishes link encryption before
         // attempting CCCD writes on older firmware.
-        val capability = readTx()
+        // Firmware que expõe o TX apenas para notificação (sem READ) ou que
+        // recusa a leitura continua funcionando pelo caminho de notificações.
+        val capability = try {
+            readTx()
+        } catch (e: SignerException) {
+            if (disconnected) throw e
+            ByteArray(0)
+        }
         if (negotiateMtu) {
             mtuWait = CompletableDeferred()
             if (g.requestMtu(517)) awaitGatt(mtuWait!!, "negociação de MTU")
