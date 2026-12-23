@@ -86,9 +86,7 @@ class MainActivity : AppCompatActivity() {
 
         // ── Conectar ──
         btnConnect.setOnClickListener {
-            val network = if (findViewById<Chip>(R.id.chip_testnet).isChecked) Network.TESTNET else Network.MAINNET
-            val type = if (findViewById<Chip>(R.id.chip_taproot).isChecked) SpendType.BIP86 else SpendType.BIP84
-            PokeSignerUi.ensureReady(this) { vm.connectSigner(network, type) }
+            PokeSignerUi.ensureReady(this) { vm.connectSigner(Network.MAINNET, SpendType.BIP84) }
         }
 
         // ── Início ──

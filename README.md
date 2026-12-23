@@ -4,7 +4,7 @@ Carteira Bitcoin Android, **watch-only**, compatível com o [PokeSigner](https:/
 (assinador em ESP32 via Bluetooth LE). A chave privada nunca está no celular.
 
 ## v0.1 (só on-chain)
-- Conectar: lê fingerprint e xpub do PokeSigner (SegWit ou Taproot, mainnet/testnet).
+- Conectar: lê fingerprint e xpub do PokeSigner (SegWit nativo, BIP84, mainnet).
 - Saldo, receber (QR) e enviar; o PSBT é assinado na placa (revisão ◀ ▶ ✖ e código de 6 dígitos).
 - Transmissão por Internet (padrão) ou Tor.
 

@@ -4,15 +4,15 @@ O Signy é uma carteira Bitcoin **watch-only** para Android. A chave privada fic
 PokeSigner (ESP32); o celular nunca a vê. Este documento diz o que isso protege e o que não protege.
 
 ## O que o app guarda
-- Fingerprint e xpub da conta (chave **pública**), rede, tipo de endereço e os próximos índices,
-  em `SharedPreferences` (`signy_wallet`). `allowBackup=false`: não entra em backup do Android.
+- Fingerprint e xpub da conta (chave **pública**) e os próximos índices, em `SharedPreferences`
+  (`signy_wallet`). `allowBackup=false`: não entra em backup do Android.
 - Nenhuma seed, nenhuma chave privada, nenhuma senha.
 
 ## O que o app faz antes de assinar
 1. Monta o PSBT localmente a partir de um scan completo da conta (nunca de saldo em cache).
 2. Confere o valor de cada UTXO contra a transação de origem (`UtxoValueVerifier`), contra taxa inflada.
-3. Mostra uma tela de revisão (rede, destino em blocos, valor, taxa, avisos). A aprovação real
-   acontece na placa, com código de 6 dígitos ou botão físico.
+3. Mostra uma tela de revisão (destino em blocos, valor, taxa e avisos). A aprovação real acontece
+   na placa, com código de 6 dígitos ou botão físico.
 4. Depois de assinada, recalcula o txid e **só transmite se for exatamente a transação pedida**.
 
 ## Modelo de ameaças
