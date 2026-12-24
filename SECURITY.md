@@ -32,11 +32,7 @@ PokeSigner (ESP32); o celular nunca a vê. Este documento diz o que isso protege
 ## Limites conhecidos (v0.1)
 - Mais de 15 transações reais já foram assinadas e transmitidas com a placa;
   todas funcionaram.
-- Ainda não há suíte automatizada de fluxo completo com placa simulada; os testes
-  atuais cobrem a finalização de PSBT.
-- Processo morto pelo Android durante o envio perde o envio em andamento (a conexão BLE cairia de qualquer forma).
-- Somente on-chain. Lightning (Spark) virá depois e será **hot wallet** (chave no celular):
-  ficará separada e identificada na interface, pois não herda a garantia "a chave nunca sai da placa".
+- Somente on-chain, segwit native (BIP84) e mainnet.
 
 ## Reportar uma vulnerabilidade
 Abra um aviso privado de segurança no repositório (GitHub → Security → Report a vulnerability)
