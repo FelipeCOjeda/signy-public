@@ -30,8 +30,10 @@ PokeSigner (ESP32); o celular nunca a vê. Este documento diz o que isso protege
 | Perda do PokeSigner | Os fundos dependem da seed da placa. O Signy não tem backup da chave. Guarde a seed do PokeSigner offline. |
 
 ## Limites conhecidos (v0.1)
-- Sem testes automáticos com uma placa simulada; testes de fluxo completo ainda pendentes.
-- Ainda não testado ponta a ponta com a placa real.
+- Teste ponta a ponta com a placa real já foi realizado com sucesso: pareamento,
+  revisão na tela, aprovação e transmissão funcionaram como esperado.
+- Ainda não há suíte automatizada de fluxo completo com placa simulada; os testes
+  atuais cobrem a finalização de PSBT.
 - Processo morto pelo Android durante o envio perde o envio em andamento (a conexão BLE cairia de qualquer forma).
 - Somente on-chain. Lightning (Spark) virá depois e será **hot wallet** (chave no celular):
   ficará separada e identificada na interface, pois não herda a garantia "a chave nunca sai da placa".
