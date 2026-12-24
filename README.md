@@ -15,7 +15,6 @@ Carteira Bitcoin Android, **watch-only**, compatível com o [PokeSigner](https:/
 - Os firmwares anteriores continuam usando notificações.
 
 ## Próximos passos
-- Lightning via Spark.
 - Identidade visual (Press Start 2P / Inter) e telas conforme o layout.
 
 Segurança e modelo de ameaças: veja [SECURITY.md](SECURITY.md).
